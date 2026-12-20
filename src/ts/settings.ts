@@ -45,6 +45,7 @@ export type CacheData = {
 export type GeneralData = {
 	game_page: boolean,
 	store_category: boolean,
+	debug_logging?: boolean,
 };
 
 export const CONFIG_VERSION = "1.1.0";
@@ -63,6 +64,7 @@ const DEFAULT_CONFIG: SettingsData = {
 	general: {
 		game_page: true,
 		store_category: true,
+		debug_logging: false,
 	},
 };
 
@@ -188,7 +190,13 @@ export class Settings
 				needsWrite = true;
 			} else
 			{
-				this.data = data;
+				this.data = {
+					...data,
+					general: {
+						...DEFAULT_CONFIG.general,
+						...(data.general ?? {}),
+					},
+				};
 			}
 		} finally
 		{

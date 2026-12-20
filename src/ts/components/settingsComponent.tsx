@@ -20,7 +20,7 @@ import
 	ButtonItem,
 } from "@decky/ui";
 import { useEmuchievementsState } from "../hooks/achievementsContext";
-import { toaster } from "@decky/api";
+import { call, toaster } from "@decky/api";
 import { ReactMarkdown, ReactMarkdownOptions } from "react-markdown/lib/react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTranslations } from "../useTranslations";
@@ -112,8 +112,7 @@ const GeneralSettings: VFC = () =>
 					label={t("settingsGamePage")}
 					checked={settings.general.game_page}
 					onChange={async (checked) => {
-						settings.general.game_page = checked;
-						await settings.writeSettings();
+						settings.set("general", { ...settings.general, game_page: checked });
 					}}
 				/>
 			</PanelSectionRow>
@@ -123,8 +122,23 @@ const GeneralSettings: VFC = () =>
 					label={t("settingsStoreCategory")}
 					checked={settings.general.store_category}
 					onChange={async (checked) => {
-						settings.general.store_category = checked;
-						await settings.writeSettings();
+						settings.set("general", { ...settings.general, store_category: checked });
+					}}
+				/>
+			</PanelSectionRow>
+
+			<PanelSectionRow>
+				<ToggleField
+					label={t("settingsDebugLogging")}
+					description={t("settingsDebugLoggingDescription")}
+					checked={Boolean(settings.general.debug_logging)}
+					onChange={async (checked) => {
+						settings.set("general", { ...settings.general, debug_logging: checked });
+						void call<[string, string], void>(
+							"log_frontend",
+							"info",
+							`Diagnostic logging ${checked ? "enabled" : "disabled"}`
+						).catch(() => {});
 					}}
 				/>
 			</PanelSectionRow>

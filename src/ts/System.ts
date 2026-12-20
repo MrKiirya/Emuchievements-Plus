@@ -2,7 +2,7 @@ import Logger from "./logger";
 import { SteamAppOverview } from "./SteamTypes";
 import { registerForLoginStateChange, waitForServicesInitialized } from "./LibraryInitializer";
 import { Patch } from "@decky/ui";
-import { routerHook } from "@decky/api";
+import { call, routerHook } from "@decky/api";
 import { ComponentType } from "react";
 import { RouteProps } from "react-router";
 
@@ -101,9 +101,14 @@ export class MountManager
 			try
 			{
 				await mount.mount();
-			} catch (err)
+			} catch (err: any)
 			{
 				this.logger.error("Error while mounting hook", err);
+				void call<[string, string], void>(
+					"log_frontend",
+					"error",
+					`Error while mounting hook: ${err?.message ?? String(err)}`
+				).catch(() => {});
 			}
 		}
 		this.eventBus.emit({ type: "Mount", createdAt: this.clock.getTimeMs(), mounts: this.mounts });
@@ -116,9 +121,14 @@ export class MountManager
 			try
 			{
 				await this.mounts[i].unMount();
-			} catch (err)
+			} catch (err: any)
 			{
 				this.logger.error("Error while unmounting hook", err);
+				void call<[string, string], void>(
+					"log_frontend",
+					"error",
+					`Error while unmounting hook: ${err?.message ?? String(err)}`
+				).catch(() => {});
 			}
 		}
 		this.eventBus.emit({ type: "Unmount", createdAt: this.clock.getTimeMs(), mounts: this.mounts });

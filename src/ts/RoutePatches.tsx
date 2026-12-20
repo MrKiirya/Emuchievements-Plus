@@ -1,13 +1,99 @@
 import { RoutePatch, routerHook } from "@decky/api";
 import { Mountable } from "./System";
-import { cloneElement, createElement, isValidElement, ReactElement, ReactNode } from "react";
+import React, { cloneElement, createElement, isValidElement, ReactElement, ReactNode } from "react";
 import { SteamAppOverview } from "./SteamTypes";
 
 export interface AppPagePatchHooks
 {
 	patchSectionsSet(cacheKey: object | undefined, source: Set<string>, overview: SteamAppOverview | undefined): Set<string>;
 	onAppDetailsSectionsDiscovered?: (proto: any) => void;
+	onAppOverviewDiscovered?: (proto: any) => void;
+	onQueryClientsProbed?: (discovered: Array<{ client: any; source: string; }>, appid?: number) => void;
 	onAppDetailsViewWrapped?: () => void;
+}
+
+function isQueryClientLike(val: unknown): boolean
+{
+	return Boolean(
+		val &&
+		typeof val === "object" &&
+		typeof (val as any).setQueryData === "function" &&
+		typeof (val as any).getQueryCache === "function" &&
+		typeof (val as any).invalidateQueries === "function"
+	);
+}
+
+function findQueryClientsFromReactTree(): Array<{ client: any; source: string; }>
+{
+	const found: Array<{ client: any; source: string; }> = [];
+	const seen = new Set<unknown>();
+	const add = (val: unknown, source: string) =>
+	{
+		if (isQueryClientLike(val) && !seen.has(val))
+		{
+			seen.add(val);
+			found.push({ client: val, source });
+		}
+	};
+
+	try
+	{
+		const internals = (React as any)?.__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED;
+		let fiber = internals?.ReactCurrentOwner?.current;
+		let hops = 0;
+		while (fiber && hops < 200)
+		{
+			add(fiber?.memoizedProps?.value, "react-owner-provider");
+			let dep = fiber?.dependencies?.firstContext;
+			let depHops = 0;
+			while (dep && depHops < 32)
+			{
+				add(dep?.context?._currentValue, "react-owner-context");
+				dep = dep.next;
+				depHops++;
+			}
+			fiber = fiber.return;
+			hops++;
+		}
+	} catch (_) {}
+
+	if (found.length > 0)
+	{
+		return found;
+	}
+
+	try
+	{
+		const roots: Array<Element | null> = [
+			document.getElementById("root"),
+			document.body?.firstElementChild ?? null,
+		];
+		for (const el of roots)
+		{
+			if (!el) continue;
+			const fiberKey = Object.keys(el).find(
+				(k) => k.startsWith("__reactContainer$") || k.startsWith("__reactFiber$")
+			);
+			if (!fiberKey) continue;
+			const startNode = (el as any)[fiberKey];
+			const rootFiber = startNode?.current ?? startNode;
+			if (!rootFiber) continue;
+
+			const queue: any[] = [rootFiber];
+			let visited = 0;
+			while (queue.length > 0 && visited < 200)
+			{
+				const node = queue.shift();
+				visited++;
+				add(node?.memoizedProps?.value, "react-root-bfs");
+				if (node?.child) queue.push(node.child);
+				if (node?.sibling) queue.push(node.sibling);
+			}
+			if (found.length > 0) break;
+		}
+	} catch (_) {}
+
+	return found;
 }
 
 function routePatch(path: string, patch: RoutePatch): Mountable
@@ -34,6 +120,7 @@ export function patchAppPage(hooks: AppPagePatchHooks): Mountable
 	const wrappedRenderFuncs = new WeakMap<Function, Function>();
 	const wrappedDetailsViews = new WeakMap<object, Function>();
 	const wrappedChildrenFns = new WeakMap<Function, Function>();
+	let reactTreeProbed = false;
 
 	function getWrappedDetailsView(originalView: any): any
 	{
@@ -57,6 +144,21 @@ export function patchAppPage(hooks: AppPagePatchHooks): Mountable
 
 				let nextProps = viewProps;
 				const overview: SteamAppOverview | undefined = viewProps?.overview;
+				if (overview && typeof overview === "object")
+				{
+					const overviewProto = Object.getPrototypeOf(overview);
+					if (overviewProto && typeof overviewProto.BHasStoreCategory === "function")
+					{
+						hooks.onAppOverviewDiscovered?.(overviewProto);
+					}
+				}
+
+				if (!reactTreeProbed && hooks.onQueryClientsProbed)
+				{
+					reactTreeProbed = true;
+					hooks.onQueryClientsProbed(findQueryClientsFromReactTree(), overview?.appid);
+				}
+
 				const setSections = viewProps?.setSections;
 				if (overview?.app_type === 1073741824 && setSections instanceof Set)
 				{
@@ -157,7 +259,7 @@ export function patchAppPage(hooks: AppPagePatchHooks): Mountable
 		return wrapped;
 	}
 
-	return routePatch("/library/app/:appid", (props: any) =>
+	const inner = routePatch("/library/app/:appid", (props: any) =>
 	{
 		if (!props || !props.children)
 		{
@@ -174,4 +276,17 @@ export function patchAppPage(hooks: AppPagePatchHooks): Mountable
 		}
 		return props;
 	});
+
+	return {
+		mount()
+		{
+			reactTreeProbed = false;
+			inner.mount();
+		},
+		unMount()
+		{
+			reactTreeProbed = false;
+			inner.unMount();
+		}
+	};
 }

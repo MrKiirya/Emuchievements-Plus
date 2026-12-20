@@ -496,6 +496,13 @@ export class AchievementManager implements Manager
 		return undefined;
 	}
 
+	public getLoadedAppIds(): number[]
+	{
+		return Object.keys(this.achievements)
+			.map((k) => Number.parseInt(k, 10))
+			.filter((id) => Number.isFinite(id));
+	}
+
 	public clearRuntimeCache()
 	{
 		this.userAchievements = { 0: { loading: false } };

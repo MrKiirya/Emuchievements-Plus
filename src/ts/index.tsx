@@ -91,6 +91,7 @@ interface QueryClientLike
 	setQueryData(queryKey: unknown[], data: unknown, options?: { updatedAt?: number; }): unknown;
 	getQueryCache(): {
 		subscribe(callback: (event: any) => void): () => void;
+		getAll?(): any[];
 	};
 	invalidateQueries(filters?: unknown): Promise<void>;
 	cancelQueries?(filters?: unknown): Promise<void>;
@@ -150,14 +151,79 @@ export default definePlugin(function ()
 	const mountManager = new MountManager(eventBus, logger);
 
 	let queryClients: QueryClientLike[] = [];
-	let queryCacheUnsubscribers: Array<() => void> = [];
+	const knownQueryClients = new Set<QueryClientLike>();
+	const subscribedQueryClients = new Map<QueryClientLike, () => void>();
 	const syncingQueryApps = new Set<number>();
 	const pendingQuerySyncApps = new Set<number>();
 	const runningAppDetailsHandles = new Map<number, Hook>();
 	const sectionsMemo = new WeakMap<object, { source: Set<string>; result: Set<string>; gamePage: boolean; }>();
-	const patchedAppDetailsSectionsProtos = new WeakSet<object>();
+	const patchedAppDetailsSectionsProtos = new Set<object>();
 	const lazyAppDetailsSectionsPatches: Patch[] = [];
+	const patchedAppOverviewProtos = new Set<object>();
+	const lazyAppOverviewPatches: Patch[] = [];
+	const loggedDiagKeys = new Set<string>();
+	let lastDebugLogging = false;
 	let lastKnownSteamId = "";
+
+	function isDebugLoggingEnabled(): boolean
+	{
+		return Boolean(state.settings.general?.debug_logging);
+	}
+
+	function dlog(message: string): void
+	{
+		if (isDebugLoggingEnabled())
+		{
+			flog("info", `[diag] ${message}`);
+		}
+	}
+
+	function dlogOnce(key: string, message: string): void
+	{
+		if (!isDebugLoggingEnabled() || loggedDiagKeys.has(key))
+		{
+			return;
+		}
+		if (loggedDiagKeys.size >= 250)
+		{
+			loggedDiagKeys.clear();
+		}
+		loggedDiagKeys.add(key);
+		flog("info", `[diag] ${message}`);
+	}
+
+	function logDiagnosticSnapshot(reason: string): void
+	{
+		if (!isDebugLoggingEnabled())
+		{
+			return;
+		}
+		try
+		{
+			const clientSummaries = queryClients.map((c, idx) =>
+			{
+				let count: number | string = "?";
+				try
+				{
+					const all = c.getQueryCache()?.getAll?.();
+					if (Array.isArray(all))
+					{
+						count = all.length;
+					}
+				} catch (_) {}
+				return `#${idx}:${count}q`;
+			});
+			const gamesCount = state.managers.achievementManager.getGamesWithAchievements().length;
+			const ramCount = state.managers.achievementManager.getLoadedAppIds().length;
+			flog(
+				"info",
+				`[diag] Snapshot (${reason}): game_page=${Boolean(state.settings.general?.game_page)}, store_category=${Boolean(state.settings.general?.store_category)}, queryClients=[${clientSummaries.join(",")}], steamId=${Boolean(getCurrentSteamId())}, sectionsPatched=${patchedAppDetailsSectionsProtos.size}, overviewPatched=${patchedAppOverviewProtos.size}, games=${gamesCount}, ram=${ramCount}`
+			);
+		} catch (e: any)
+		{
+			flog("warn", `[diag] Snapshot failed: ${e?.message ?? String(e)}`);
+		}
+	}
 
 	function patchSectionsSet(cacheKey: object | undefined, source: Set<string>, overview: SteamAppOverview | undefined): Set<string>
 	{
@@ -165,9 +231,14 @@ export default definePlugin(function ()
 		{
 			return source;
 		}
-		const wantAchievements = Boolean(state.settings.general.game_page);
-		if (source.has("achievements") === wantAchievements)
+		const wantAchievements = Boolean(state.settings.general?.game_page);
+		const hadAchievements = source.has("achievements");
+		if (hadAchievements === wantAchievements)
 		{
+			dlogOnce(
+				`sec:${overview.appid}:${wantAchievements}:${hadAchievements}:${hadAchievements}`,
+				`patchSectionsSet app=${overview.appid} ("${overview.display_name}") unchanged game_page=${wantAchievements} ready=${state.managers.achievementManager.isReady(overview.appid)} inRam=${Boolean(state.managers.achievementManager.getCachedAchievements(overview.appid))} hasAch=${hadAchievements} sections=[${Array.from(source).join(",")}]`
+			);
 			return source;
 		}
 		const memo = cacheKey && typeof cacheKey === "object" ? sectionsMemo.get(cacheKey) : undefined;
@@ -187,6 +258,10 @@ export default definePlugin(function ()
 		{
 			sectionsMemo.set(cacheKey, { source, result: next, gamePage: wantAchievements });
 		}
+		dlogOnce(
+			`sec:${overview.appid}:${wantAchievements}:${hadAchievements}:${next.has("achievements")}`,
+			`patchSectionsSet app=${overview.appid} ("${overview.display_name}") game_page=${wantAchievements} ready=${state.managers.achievementManager.isReady(overview.appid)} inRam=${Boolean(state.managers.achievementManager.getCachedAchievements(overview.appid))} hadAch=${hadAchievements}->${next.has("achievements")} sections=[${Array.from(next).join(",")}]`
+		);
 		return next;
 	}
 
@@ -199,7 +274,9 @@ export default definePlugin(function ()
 		patchedAppDetailsSectionsProtos.add(proto);
 		const patch = afterPatch(proto, "GetSections", function(this: any, args: any[], ret: Set<string>)
 		{
-			const overview: SteamAppOverview | undefined = args?.[0] ?? this?.props?.overview;
+			const arg0 = args?.[0];
+			const overview: SteamAppOverview | undefined =
+				(arg0 && typeof arg0 === "object" && "app_type" in arg0 ? arg0 : undefined) ?? this?.props?.overview;
 			return patchSectionsSet(this && typeof this === "object" ? this : overview, ret, overview);
 		});
 		if (sourceLabel !== "module")
@@ -210,11 +287,211 @@ export default definePlugin(function ()
 		return patch;
 	}
 
+	function ensureAppOverviewPatched(proto: any, sourceLabel: string): Patch | undefined
+	{
+		if (!proto || typeof proto !== "object" || typeof proto.BHasStoreCategory !== "function" || patchedAppOverviewProtos.has(proto))
+		{
+			return undefined;
+		}
+		patchedAppOverviewProtos.add(proto);
+		const patch = replacePatch(
+			proto,
+			"BHasStoreCategory",
+			function (args)
+			{
+				// @ts-ignore
+				if ((this as SteamAppOverview).app_type == 1073741824)
+				{
+					// @ts-ignore
+					if (state.settings.general?.store_category && state.managers.achievementManager.isReady((this as SteamAppOverview).appid) && args[0] === StoreCategory.Achievements)
+					{
+						return true;
+					}
+				}
+				return callOriginal;
+			}
+		);
+		if (sourceLabel !== "module")
+		{
+			lazyAppOverviewPatches.push(patch);
+			flog("info", `Lazily patched AppOverview.prototype.BHasStoreCategory (${sourceLabel})`);
+		}
+		return patch;
+	}
+
+	function subscribeToQueryClient(client: QueryClientLike): void
+	{
+		if (subscribedQueryClients.has(client))
+		{
+			return;
+		}
+		try
+		{
+			const unsub = client.getQueryCache().subscribe((event: any) =>
+			{
+				const key = event?.query?.queryKey;
+				if (!Array.isArray(key) || key[0] !== "achievements" || typeof key[1] !== "number")
+				{
+					return;
+				}
+				const appid: number = key[1];
+				const subKey = key[2];
+				if (syncingQueryApps.has(appid))
+				{
+					return;
+				}
+				if (appStore?.GetAppOverviewByAppID?.(appid)?.app_type !== 1073741824)
+				{
+					return;
+				}
+				if (
+					subKey !== "schema_v2" &&
+					subKey !== "schema" &&
+					subKey !== "globalpercentages" &&
+					subKey !== "user_achievements" &&
+					subKey !== "local_user_achievements"
+				)
+				{
+					// Steam computes "summary" and "by_status" locally as derived queries from the above keys
+					if (subKey !== "summary" && subKey !== "by_status")
+					{
+						dlogOnce(
+							`unknown-subkey:${String(subKey)}`,
+							`Unknown achievements QueryCache subKey="${String(subKey)}" for non-Steam app=${appid}, key=${JSON.stringify(key)}`
+						);
+					}
+					return;
+				}
+
+				const isUserSubKey = subKey === "user_achievements" || subKey === "local_user_achievements";
+				const querySteamId = isUserSubKey && typeof key[3] === "string" && key[3] !== "" && key[3] !== "0"
+					? key[3]
+					: undefined;
+				if (isUserSubKey && !querySteamId)
+				{
+					dlogOnce(
+						`missing-steamid:${appid}:${subKey}`,
+						`QueryCache ${subKey} for non-Steam app=${appid} had empty/zero steamId in key=${JSON.stringify(key)}`
+					);
+					return;
+				}
+				if (querySteamId)
+				{
+					lastKnownSteamId = querySteamId;
+				}
+
+				const queryState = event?.query?.state;
+				const qData = queryState?.data;
+				const needsData =
+					subKey === "local_user_achievements"
+						? (queryState?.status === "error" || (qData === undefined && queryState?.status === "pending"))
+						: (
+							queryState?.status === "error" ||
+							qData == null ||
+							((subKey === "schema_v2" || subKey === "schema") && !(qData?.groups?.length > 0)) ||
+							(subKey === "globalpercentages" && (!qData?.percentages || Object.keys(qData.percentages).length === 0)) ||
+							(subKey === "user_achievements" && !qData?.groups?.[0]?.is_achievable)
+						);
+
+				if (event?.type === "added" || event?.type === "updated")
+				{
+					dlogOnce(
+						`q:${appid}:${subKey}:${event.type}:${queryState?.status}:${needsData}`,
+						`QueryCache event=${event.type} app=${appid} subKey=${subKey} status=${queryState?.status} hasData=${qData != null} needsData=${needsData} hasRam=${Boolean(state.managers.achievementManager.getCachedAchievements(appid))}`
+					);
+				}
+
+				if (!needsData || pendingQuerySyncApps.has(appid))
+				{
+					return;
+				}
+
+				pendingQuerySyncApps.add(appid);
+				queueMicrotask(() =>
+				{
+					pendingQuerySyncApps.delete(appid);
+					const cached = state.managers.achievementManager.getCachedAchievements(appid);
+					if (cached)
+					{
+						syncAchievementsToSteam(appid, cached, querySteamId);
+					} else
+					{
+						state.managers.achievementManager.fetchAchievements(appid);
+					}
+				});
+			});
+			subscribedQueryClients.set(client, unsub);
+		} catch (e)
+		{
+			logger.error("Failed subscribing to Steam QueryCache", e);
+		}
+	}
+
+	function registerQueryClient(client: QueryClientLike, source: string, triggerAppId?: number): boolean
+	{
+		if (
+			!client ||
+			typeof client !== "object" ||
+			typeof client.setQueryData !== "function" ||
+			typeof client.getQueryCache !== "function"
+		)
+		{
+			return false;
+		}
+		const isNew = !knownQueryClients.has(client);
+		if (isNew)
+		{
+			knownQueryClients.add(client);
+			queryClients.push(client);
+			if (source !== "module")
+			{
+				flog("info", `Discovered live QueryClient (${source}); total=${queryClients.length}`);
+			}
+		} else if (source !== "module")
+		{
+			let qCount: number | string = "?";
+			try
+			{
+				const all = client.getQueryCache()?.getAll?.();
+				if (Array.isArray(all)) qCount = all.length;
+			} catch (_) {}
+			dlogOnce(
+				`qc-match:${source}`,
+				`AppDetails QueryClient (${source}) matches already-known client (queries=${qCount})`
+			);
+		}
+
+		subscribeToQueryClient(client);
+
+		if (isNew && source !== "module")
+		{
+			for (const loadedAppId of state.managers.achievementManager.getLoadedAppIds())
+			{
+				syncAchievementsToSteam(loadedAppId);
+			}
+			if (triggerAppId && appStore?.GetAppOverviewByAppID?.(triggerAppId)?.app_type === 1073741824)
+			{
+				const cached = state.managers.achievementManager.getCachedAchievements(triggerAppId);
+				if (cached)
+				{
+					syncAchievementsToSteam(triggerAppId, cached);
+				} else if (state.managers.achievementManager.isReady(triggerAppId))
+				{
+					state.managers.achievementManager.fetchAchievements(triggerAppId);
+				}
+			}
+		}
+		return isNew;
+	}
+
 	function getQueryClients(): QueryClientLike[]
 	{
 		if (queryClients.length === 0)
 		{
-			queryClients = findQueryClients();
+			for (const client of findQueryClients())
+			{
+				registerQueryClient(client, "module");
+			}
 		}
 		return queryClients;
 	}
@@ -282,11 +559,16 @@ export default definePlugin(function ()
 							client.setQueryData(["achievements", appid, "user_achievements", steamId], bundle.userAchievements, { updatedAt });
 							client.setQueryData(["achievements", appid, "local_user_achievements", steamId], null, { updatedAt });
 						}
-					} catch (e)
+					} catch (e: any)
 					{
 						logger.error("Failed updating Steam QueryClient achievements cache", e);
+						dlog(`setQueryData error for app=${appid}: ${e?.message ?? String(e)}`);
 					}
 				}
+				dlogOnce(
+					`sync:${appid}:${clients.length}:${steamId ? 1 : 0}:${bundle.schema.groups[0]?.achievements.length ?? 0}`,
+					`syncAchievementsToSteam app=${appid} clients=${clients.length} steamId=${steamId ? "set" : "empty"} achCount=${bundle.schema.groups[0]?.achievements.length ?? 0} appDetails=${Boolean(appDetailsStore?.GetAppData?.(appid)?.details?.achievements)}`
+				);
 			} finally
 			{
 				syncingQueryApps.delete(appid);
@@ -329,9 +611,15 @@ export default definePlugin(function ()
 		</EmuchievementsStateContextProvider>
 	);
 
+	let debugStateListener: (() => void) | undefined;
+
 	mountManager.addMount({
 		mount: function (): void
 		{
+			for (const client of findQueryClients())
+			{
+				registerQueryClient(client, "module");
+			}
 			const clients = getQueryClients();
 			const hasUrlStore = typeof (window as any)?.urlStore?.BuildCachedAchievementIconURL === "function";
 			const hasRemotePlayStore = typeof (window as any)?.RemotePlayStore_SteamUI?.BIsStreamingRemotePlayTogetherGame === "function";
@@ -339,97 +627,38 @@ export default definePlugin(function ()
 				"info",
 				`Mounted Steam hooks: queryClients=${clients.length}, AppDetailsSections=${!!AppDetailsSections}, Achievements=${!!Achievements}, urlStore=${hasUrlStore}, remotePlayStore=${hasRemotePlayStore}, steamId=${!!getCurrentSteamId()}`
 			);
-			queryCacheUnsubscribers = clients.map(client =>
+
+			const onStateUpdate = () =>
 			{
-				try
+				const enabled = isDebugLoggingEnabled();
+				if (enabled && !lastDebugLogging)
 				{
-					return client.getQueryCache().subscribe((event: any) =>
-					{
-						const key = event?.query?.queryKey;
-						if (!Array.isArray(key) || key[0] !== "achievements" || typeof key[1] !== "number")
-						{
-							return;
-						}
-						const appid: number = key[1];
-						const subKey = key[2];
-						if (
-							subKey !== "schema_v2" &&
-							subKey !== "schema" &&
-							subKey !== "globalpercentages" &&
-							subKey !== "user_achievements" &&
-							subKey !== "local_user_achievements"
-						)
-						{
-							return;
-						}
-						if (syncingQueryApps.has(appid))
-						{
-							return;
-						}
-						if (appStore?.GetAppOverviewByAppID?.(appid)?.app_type !== 1073741824)
-						{
-							return;
-						}
-
-						const isUserSubKey = subKey === "user_achievements" || subKey === "local_user_achievements";
-						const querySteamId = isUserSubKey && typeof key[3] === "string" && key[3] !== "" && key[3] !== "0"
-							? key[3]
-							: undefined;
-						if (isUserSubKey && !querySteamId)
-						{
-							return;
-						}
-						if (querySteamId)
-						{
-							lastKnownSteamId = querySteamId;
-						}
-
-						const queryState = event?.query?.state;
-						const qData = queryState?.data;
-						const needsData =
-							subKey === "local_user_achievements"
-								? (queryState?.status === "error" || (qData === undefined && queryState?.status === "pending"))
-								: (
-									queryState?.status === "error" ||
-									qData == null ||
-									((subKey === "schema_v2" || subKey === "schema") && !(qData?.groups?.length > 0)) ||
-									(subKey === "globalpercentages" && (!qData?.percentages || Object.keys(qData.percentages).length === 0)) ||
-									(subKey === "user_achievements" && !qData?.groups?.[0]?.is_achievable)
-								);
-
-						if (!needsData || pendingQuerySyncApps.has(appid))
-						{
-							return;
-						}
-
-						pendingQuerySyncApps.add(appid);
-						queueMicrotask(() =>
-						{
-							pendingQuerySyncApps.delete(appid);
-							const cached = state.managers.achievementManager.getCachedAchievements(appid);
-							if (cached)
-							{
-								syncAchievementsToSteam(appid, cached, querySteamId);
-							} else
-							{
-								state.managers.achievementManager.fetchAchievements(appid);
-							}
-						});
-					});
-				} catch (e)
+					loggedDiagKeys.clear();
+					lastDebugLogging = true;
+					logDiagnosticSnapshot("enabled");
+				} else if (!enabled && lastDebugLogging)
 				{
-					logger.error("Failed subscribing to Steam QueryCache", e);
-					return () => {};
+					lastDebugLogging = false;
+					loggedDiagKeys.clear();
 				}
-			});
+			};
+			state.eventBus.addEventListener("update", onStateUpdate);
+			debugStateListener = () => state.eventBus.removeEventListener("update", onStateUpdate);
+			onStateUpdate();
 		},
 		unMount: function (): void
 		{
-			queryCacheUnsubscribers.forEach(unsub =>
+			debugStateListener?.();
+			debugStateListener = undefined;
+			lastDebugLogging = false;
+			loggedDiagKeys.clear();
+			for (const unsub of subscribedQueryClients.values())
 			{
 				try { unsub(); } catch (_) {}
-			});
-			queryCacheUnsubscribers = [];
+			}
+			subscribedQueryClients.clear();
+			knownQueryClients.clear();
+			queryClients = [];
 		}
 	});
 
@@ -465,24 +694,9 @@ export default definePlugin(function ()
 	mountManager.addPatchMount({
 		patch(): Patch
 		{
-			return replacePatch(
-				// @ts-ignore
-				appStore.allApps[0].__proto__,
-				"BHasStoreCategory",
-				function (args)
-				{
-					// @ts-ignore
-					if ((this as SteamAppOverview).app_type == 1073741824)
-					{
-						// @ts-ignore
-						if (state.settings.general.store_category && state.managers.achievementManager.isReady((this as SteamAppOverview).appid) && args[0] === StoreCategory.Achievements)
-						{
-							return true;
-						}
-					}
-					return callOriginal;
-				}
-			);
+			const sampleApp = appStore?.allApps?.[0];
+			const proto = sampleApp ? Object.getPrototypeOf(sampleApp) : undefined;
+			return ensureAppOverviewPatched(proto, "module") ?? ({ unpatch() {} } as Patch);
 		}
 	});
 
@@ -535,6 +749,10 @@ export default definePlugin(function ()
 					}
 					appData.details.achievements = steamAchievements;
 					logger.debug("achievementsCachedData", steamAchievements);
+					dlogOnce(
+						`setAch:${appid}:${steamAchievements.nAchieved}/${steamAchievements.nTotal}`,
+						`setAchievements populated app=${appid} (${steamAchievements.nAchieved}/${steamAchievements.nTotal})`
+					);
 					try { appDetailsCache?.SetCachedDataForApp?.(appid, "achievements", 2, steamAchievements); } catch (_) {}
 				}
 			} finally
@@ -727,6 +945,22 @@ export default definePlugin(function ()
 	mountManager.addMount(patchAppPage({
 		patchSectionsSet,
 		onAppDetailsSectionsDiscovered: (proto) => ensureAppDetailsSectionsPatched(proto, "route"),
+		onAppOverviewDiscovered: (proto) => ensureAppOverviewPatched(proto, "route"),
+		onQueryClientsProbed: (discovered, appid) =>
+		{
+			for (const modClient of findQueryClients())
+			{
+				registerQueryClient(modClient, "lazy-module", appid);
+			}
+			if (discovered.length === 0)
+			{
+				dlogOnce("qc-react-none", "AppDetails React tree probe found 0 QueryClients");
+			}
+			for (const entry of discovered)
+			{
+				registerQueryClient(entry.client as QueryClientLike, entry.source, appid);
+			}
+		},
 		onAppDetailsViewWrapped: () => flog("info", "Wrapped GamepadUI AppDetails view via /library/app/:appid route patch")
 	}));
 
@@ -739,6 +973,13 @@ export default definePlugin(function ()
 				const p = lazyAppDetailsSectionsPatches.pop();
 				try { p?.unpatch(); } catch (_) {}
 			}
+			patchedAppDetailsSectionsProtos.clear();
+			while (lazyAppOverviewPatches.length > 0)
+			{
+				const p = lazyAppOverviewPatches.pop();
+				try { p?.unpatch(); } catch (_) {}
+			}
+			patchedAppOverviewProtos.clear();
 		}
 	});
 
