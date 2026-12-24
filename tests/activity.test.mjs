@@ -9,7 +9,7 @@ const achievement = (title, numAwarded, dateEarned = null, more = {}) => ({
 	title, description: `Do ${title}`, points: 5, badgeName: "00001", numAwarded, dateEarned, dateEarnedHardcore: null, ...more,
 });
 const game = (...achievements) => ({ numDistinctPlayers: 200, achievements: Object.fromEntries(achievements.map((item, i) => [i + 1, item])) });
-const build = (source, timeZone = "UTC") => buildActivity(source, "en-US", timeZone);
+const build = (source, timeZone = "UTC", records = []) => buildActivity(source, records, "en-US", timeZone);
 
 test("reads dates as UTC, with or without a UTC designator", () =>
 {
@@ -48,7 +48,7 @@ test("describes an earned achievement", () =>
 	));
 	assert.match(item.time, /^9:00\sAM$/);
 	assert.deepEqual({ ...item, time: "" }, {
-		key: "1", title: "Win", description: "Do Win [m]", points: "5", percent: "25%", hardcore: true, time: "",
+		kind: "achievement", key: "1", title: "Win", description: "Do Win [m]", points: "5", percent: "25%", hardcore: true, time: "",
 		badge: "https://media.retroachievements.org/Badge/00001.png",
 	});
 });
@@ -75,7 +75,24 @@ test("handles missing and malformed data", () =>
 	{
 		assert.equal(build(empty), undefined);
 	}
-	const { next, days } = buildActivity({ achievements: { 7: { title: "Bare" }, 8: { title: "Bad date", dateEarned: "soon" } } }, "xx-invalid");
+	const { next, days } = buildActivity({ achievements: { 7: { title: "Bare" }, 8: { title: "Bad date", dateEarned: "soon" } } }, undefined, "xx-invalid");
 	assert.deepEqual(next, [{ key: "7", title: "Bare", description: undefined, badge: undefined, points: undefined, percent: undefined }]);
 	assert.deepEqual(days, []);
+});
+
+test("puts records into the feed on their day", () =>
+{
+	const record = { id: 7, title: "Level 1", description: "Finish fast", score: "2:06.20", rank: 1234, updated: "2024-12-01T10:00:00+00:00" };
+	const { days } = build(
+		game(achievement("Before", 1, "2024-12-01 09:00:00"), achievement("After", 1, "2024-12-01 11:00:00")),
+		"UTC",
+		[record, { ...record, id: 8, updated: "2024-11-20T10:00:00+00:00" }, { ...record, id: 9, updated: "never" }]
+	);
+	assert.deepEqual(days.map((day) => [day.title, day.achievements, day.records, day.items.map((item) => item.key)]), [
+		["December 1, 2024", 2, 1, ["2", "record-7", "1"]],
+		["November 20, 2024", 0, 1, ["record-8"]],
+	]);
+	assert.deepEqual({ ...days[0].items[1], time: "" }, {
+		kind: "record", key: "record-7", title: "Level 1", description: "Finish fast", score: "2:06.20", rank: "1,234", time: "",
+	});
 });

@@ -67,10 +67,10 @@ const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
 		<div>
 			<div style={styles.header}>
 				<div style={styles.heading}>{day.title}</div>
-				<div style={styles.count}>{format(t("activityAchievementCount"), day.items.length)}</div>
+				<div style={styles.count}>{format(t("activityAchievementCount"), day.achievements)}</div>
 			</div>
 			<div style={styles.items}>
-				{day.items.map((item) => (
+				{day.items.map((item) => item.kind === "achievement" && (
 					<Focusable key={item.key} style={styles.row} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
 						{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
 						<div style={styles.body}>
@@ -100,7 +100,7 @@ const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ 
 {
 	const enabled = state.settings.general.activity !== false;
 	const game = useCachedGame<ActivitySource>(appId, state, enabled);
-	const activity = enabled ? buildActivity(game, steamLocale()) : undefined;
+	const activity = enabled ? buildActivity(game, [], steamLocale()) : undefined;
 	const openAchievements = () => Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
 	return activity ? <ActivityView activity={activity} onOpen={openAchievements} /> : null;
 };

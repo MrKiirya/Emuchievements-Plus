@@ -3,6 +3,7 @@
  * Pure functions only: no React, Steam or Decky imports, so they can be tested with plain Node.
  */
 import { formatNumber, formatPercent, positive, supportedLocale, text } from "./format";
+import { GameRecord } from "./gameRecords";
 
 const BADGES = "https://media.retroachievements.org/Badge/";
 
@@ -41,15 +42,33 @@ export interface ActivityAchievement
 
 export interface EarnedAchievement extends ActivityAchievement
 {
+	kind: "achievement";
 	hardcore: boolean;
 	time: string;
 }
+
+/** An entry in a leaderboard of the game, on the day it last improved. */
+export interface ActivityRecord
+{
+	kind: "record";
+	key: string;
+	title: string;
+	description?: string;
+	score: string;
+	/** The current rank. RetroAchievements does not keep the rank of that day. */
+	rank?: string;
+	time: string;
+}
+
+export type ActivityItem = EarnedAchievement | ActivityRecord;
 
 export interface ActivityDay
 {
 	key: string;
 	title: string;
-	items: EarnedAchievement[];
+	achievements: number;
+	records: number;
+	items: ActivityItem[];
 }
 
 export interface Activity
@@ -88,11 +107,16 @@ function describe(achievement: AchievementSource, key: string, players: number |
  * Returns undefined when there is nothing to show.
  * @param timeZone defaults to the time zone of the device
  */
-export function buildActivity(game: ActivitySource | null | undefined, locale?: string, timeZone?: string): Activity | undefined
+export function buildActivity(
+	game: ActivitySource | null | undefined,
+	records: GameRecord[] = [],
+	locale?: string,
+	timeZone?: string
+): Activity | undefined
 {
 	const players = positive(game?.numDistinctPlayers);
 	const missing: Array<{ awarded: number; item: ActivityAchievement; }> = [];
-	const earned: Array<{ at: number; item: EarnedAchievement; }> = [];
+	const events: Array<{ at: number; item: ActivityItem; }> = [];
 	const timeFormat = new Intl.DateTimeFormat(supportedLocale(locale), { timeZone, hour: "numeric", minute: "2-digit" });
 
 	for (const [key, achievement] of Object.entries(game?.achievements ?? {}))
@@ -111,9 +135,10 @@ export function buildActivity(game: ActivitySource | null | undefined, locale?: 
 		const at = parseUtc(date);
 		if (at !== undefined)
 		{
-			earned.push({
+			events.push({
 				at,
 				item: {
+					kind: "achievement",
 					...describe(achievement, key, players, true, locale),
 					hardcore: Boolean(achievement.dateEarnedHardcore),
 					time: timeFormat.format(at),
@@ -122,19 +147,39 @@ export function buildActivity(game: ActivitySource | null | undefined, locale?: 
 		}
 	}
 
+	for (const { id, title, description, score, rank, updated } of records)
+	{
+		const at = parseUtc(updated);
+		if (at !== undefined)
+		{
+			events.push({
+				at,
+				item: {
+					kind: "record",
+					key: `record-${id}`,
+					title,
+					description,
+					score,
+					rank: rank === undefined ? undefined : formatNumber(rank, locale),
+					time: timeFormat.format(at),
+				},
+			});
+		}
+	}
+
 	const dayFormat = new Intl.DateTimeFormat(supportedLocale(locale), { timeZone, year: "numeric", month: "long", day: "numeric" });
 	const days: ActivityDay[] = [];
-	for (const { at, item } of earned.sort((a, b) => b.at - a.at))
+	for (const { at, item } of events.sort((a, b) => b.at - a.at))
 	{
 		const title = dayFormat.format(at);
-		const last = days[days.length - 1];
-		if (last?.title === title)
+		let day = days[days.length - 1];
+		if (day?.title !== title)
 		{
-			last.items.push(item);
-		} else
-		{
-			days.push({ key: title, title, items: [item] });
+			day = { key: title, title, achievements: 0, records: 0, items: [] };
+			days.push(day);
 		}
+		day.items.push(item);
+		day[item.kind === "record" ? "records" : "achievements"]++;
 	}
 
 	const next = missing.sort((a, b) => b.awarded - a.awarded).slice(0, MAX_NEXT).map(({ item }) => item);
