@@ -23,6 +23,7 @@ function setup(respond)
 		warn() { },
 		now: () => world.now,
 	});
+	world.expire = () => loader.expire(1);
 	world.load = async () =>
 	{
 		const loaded = [];
@@ -85,4 +86,23 @@ test("never shows the records of another account", async () =>
 		return { Results: [] };
 	});
 	assert.deepEqual(await switched.load(), []);
+});
+
+test("asks again after playing, even if the last answer is recent or failed", async () =>
+{
+	let online = true;
+	const world = setup(() => online ? { Results: [] } : failure(500, "")());
+	await world.load();
+	world.expire();
+	assert.deepEqual(await world.load(), [0, 0]);
+	assert.deepEqual(await world.load(), [0]);
+	assert.equal(world.requests.length, 2);
+
+	online = false;
+	world.expire();
+	assert.deepEqual(await world.load(), [0]);
+	online = true;
+	world.expire();
+	assert.deepEqual(await world.load(), [0, 0]);
+	assert.equal(world.requests.length, 4);
 });
