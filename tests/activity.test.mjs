@@ -49,7 +49,7 @@ test("describes an earned achievement", () =>
 	));
 	assert.match(item.time, /^9:00\sAM$/);
 	assert.deepEqual({ ...item, time: "" }, {
-		kind: "achievement", key: "1", title: "Win", description: "Do Win [m]", points: "5", percent: "25%", hardcore: true, time: "",
+		kind: "achievement", key: "1", title: "Win", description: "Do Win [m]", points: "5", percent: "25%", mode: "hardcore", time: "",
 		badge: "https://media.retroachievements.org/Badge/00001.png",
 	});
 });
@@ -77,7 +77,7 @@ test("handles missing and malformed data", () =>
 		assert.equal(build(empty), undefined);
 	}
 	const { next, days } = buildActivity({ achievements: { 7: { title: "Bare" }, 8: { title: "Bad date", dateEarned: "soon" } } }, undefined, "xx-invalid");
-	assert.deepEqual(next, [{ key: "7", title: "Bare", description: undefined, badge: undefined, points: undefined, percent: undefined }]);
+	assert.deepEqual(next, [{ key: "7", title: "Bare", mode: undefined, description: undefined, badge: undefined, points: undefined, percent: undefined }]);
 	assert.deepEqual(days, []);
 });
 

@@ -23,7 +23,6 @@ export interface ActivitySource
 export interface EarnedAchievement extends AchievementSummary
 {
 	kind: "achievement";
-	hardcore: boolean;
 	time: string;
 }
 
@@ -129,7 +128,6 @@ export function buildActivity(
 				item: {
 					kind: "achievement",
 					...describeAchievement(achievement, key, players, true, locale),
-					hardcore: Boolean(achievement.dateEarnedHardcore),
 					time: timeFormat.format(at),
 				},
 			});
