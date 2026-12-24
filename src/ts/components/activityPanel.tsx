@@ -1,14 +1,15 @@
-import React, { CSSProperties, memo, RefObject, useCallback, useEffect, useMemo, useRef, useState, VFC } from "react";
-import { Focusable, Navigation, Router } from "@decky/ui";
+import React, { CSSProperties, memo, RefObject, useEffect, useMemo, useRef, useState, VFC } from "react";
+import { Focusable } from "@decky/ui";
 import { FaStopwatch } from "react-icons/fa";
 import { AchievementSummary } from "../achievement";
 import { Activity, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
 import { GameRecordsLoader } from "../GameRecordsLoader";
-import { selectAchievement } from "../achievementList";
-import { holdFocus, untilUserActs } from "../holdFocus";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
+import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
 import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
+
+const PANEL = "activity";
 
 /** Number of badges that fit next to the label. */
 const MAX_SMALL_BADGES = 8;
@@ -33,17 +34,6 @@ const styles: Record<string, CSSProperties> = {
 	side: { flexShrink: 0, textAlign: "right", fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
 	time: { fontSize: "14px", lineHeight: "20px", color: "#dcdedf" },
 };
-
-/** Where the feed was left for the achievement list, to return there with Back. */
-let leftAt: { page: string; achievement: string; } | undefined;
-
-/** Identifies the current page in Steam's history: Back returns to the same key, any other visit has a new one. */
-function currentPage(): string | undefined
-{
-	return (Router.WindowStore?.GamepadUIMainWindowInstance as any)?.m_history?.location?.key;
-}
-
-type OpenAchievement = (achievement: AchievementSummary, from: EventTarget | null) => void;
 
 function useFacts(): (achievement: AchievementSummary) => string
 {
@@ -182,18 +172,7 @@ const Day: VFC<{ day: ActivityDay; onOpen: OpenAchievement; returnTo?: string; }
 const ActivityView = memo<{ activity: Activity; onOpen: OpenAchievement; }>(({ activity, onOpen }) =>
 {
 	const panel = useRef<HTMLDivElement>(null);
-	const [returnTo] = useState(() => leftAt && leftAt.page === currentPage() ? leftAt.achievement : undefined);
-	useEffect(() =>
-	{
-		leftAt = undefined;
-		const doc = panel.current?.ownerDocument;
-		if (doc && returnTo !== undefined)
-		{
-			const find = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("[data-achievement]") ?? [])
-				.find((row) => row.dataset.achievement === returnTo);
-			void untilUserActs(doc, (interrupted) => holdFocus(doc, find, interrupted));
-		}
-	}, []);
+	const returnTo = useReturn(PANEL, panel);
 	return (
 		<Focusable ref={panel} style={styles.panel}>
 			{activity.next.length > 0 && <NextAchievements achievements={activity.next} onOpen={onOpen} />}
@@ -209,18 +188,7 @@ const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; loader: 
 	const records = useGameData(loader, enabled ? game?.id : undefined, game);
 	const locale = steamLocale();
 	const activity = useMemo(() => enabled ? buildActivity(game, records?.records, locale) : undefined, [enabled, game, records, locale]);
-	const openAchievements = useCallback<OpenAchievement>((achievement, from) =>
-	{
-		const page = currentPage();
-		leftAt = page ? { page, achievement: achievement.key } : undefined;
-		Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
-		// The plugin runs in another window than the page
-		const doc = (from as Element | null)?.ownerDocument;
-		if (doc)
-		{
-			void selectAchievement(doc, achievement);
-		}
-	}, [appId]);
+	const openAchievements = useOpenAchievement(appId, PANEL);
 	return activity ? <ActivityView activity={activity} onOpen={openAchievements} /> : null;
 };
 
