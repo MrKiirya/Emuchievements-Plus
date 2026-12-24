@@ -47,6 +47,7 @@ export type GeneralData = {
 	store_category: boolean,
 	debug_logging?: boolean,
 	game_info?: boolean,
+	activity?: boolean,
 };
 
 export const CONFIG_VERSION = "1.1.0";
@@ -67,6 +68,7 @@ const DEFAULT_CONFIG: SettingsData = {
 		store_category: true,
 		debug_logging: false,
 		game_info: true,
+		activity: true,
 	},
 };
 
