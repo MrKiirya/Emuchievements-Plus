@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements Instellingen",
+	"settingsTitle": "Emuchievements Plus Instellingen",
 	"settingsGeneral": "Algemeen",
 	"settingsGamePage": "Weergeven in Spelpagina",
 	"settingsStoreCategory": "Voeg winkel categorie icoon toe",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Inloggen gelukt",
 	"loginFailed": "Inloggen mislukt",
 	"settingsReset": "Instellingen JSON-schema is veranderd, JSON opnieuw instellen",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Instellingen",
 	"achievements": "Prestaties",
 	"games": "Games",

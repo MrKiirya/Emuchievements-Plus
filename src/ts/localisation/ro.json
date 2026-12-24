@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Setări Emuchievements",
+	"settingsTitle": "Setări Emuchievements Plus",
 	"settingsGeneral": "Generalități",
 	"settingsGamePage": "Arată în pagina jocului",
 	"settingsStoreCategory": "Adaugă Iconiță Categorie Magazin",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Autentificare reușită",
 	"loginFailed": "Autentificare eșuată",
 	"settingsReset": "Setările JSON s-au modificat, resetând JSON",
-	"title": "Realizări",
+	"title": "Emuchievements Plus",
 	"settings": "Setări",
 	"achievements": "Realizări",
 	"games": "Games",

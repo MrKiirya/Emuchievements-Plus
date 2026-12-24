@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Cài đặt Emuchievements",
+	"settingsTitle": "Cài đặt Emuchievements Plus",
 	"settingsGeneral": "Chung",
 	"settingsGamePage": "Hiển thị trong Game Page",
 	"settingsStoreCategory": "Thêm biểu tượng Store Category",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Đăng nhập thành công",
 	"loginFailed": "Đăng nhập thất bại",
 	"settingsReset": "Cài đặt JSON schema đã thay đổi, cài đặt lại JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Cài đặt",
 	"achievements": "Thành tựu",
 	"games": "Games",

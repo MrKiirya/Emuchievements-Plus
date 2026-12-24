@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Настройки Emuchievements",
+	"settingsTitle": "Настройки Emuchievements Plus",
 	"settingsGeneral": "Общее",
 	"settingsGamePage": "Показать на странице игры",
 	"settingsStoreCategory": "Добавить иконку категории магазина",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Вход выполнен",
 	"loginFailed": "Не удалось войти",
 	"settingsReset": "Настройки JSON схемы изменились, сброс JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Настройки",
 	"achievements": "Достижения",
 	"games": "Games",

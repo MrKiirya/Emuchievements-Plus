@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements Settings",
+	"settingsTitle": "Emuchievements Plus Settings",
 	"settingsGeneral": "General",
 	"settingsGamePage": "Show in Game Page",
 	"settingsStoreCategory": "Add Store Category Icon",
@@ -18,7 +18,7 @@
 	"loginSuccess": "Login Success",
 	"loginFailed": "Login Failed",
 	"settingsReset": "Settings JSON schema has changed, resetting JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Settings",
 	"achievements": "Achievements",
 	"games": "Games",

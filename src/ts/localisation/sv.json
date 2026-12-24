@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Inställningar för Emuchievements",
+	"settingsTitle": "Inställningar för Emuchievements Plus",
 	"settingsGeneral": "Allmänt",
 	"settingsGamePage": "Visa i spelsidan",
 	"settingsStoreCategory": "Lägg till ikon för butikskategori",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Inloggning lyckades",
 	"loginFailed": "Inloggning misslyckades",
 	"settingsReset": "Inställningarnas JSON-schema har ändrats, återställer JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Inställningar",
 	"achievements": "Prestationer",
 	"games": "Games",

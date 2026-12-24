@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements の設定",
+	"settingsTitle": "Emuchievements Plus の設定",
 	"settingsGeneral": "全般",
 	"settingsGamePage": "ゲームページに表示",
 	"settingsStoreCategory": "ストアカテゴリアイコンを追加",
@@ -16,7 +16,7 @@
 	"loginSuccess": "ログイン成功",
 	"loginFailed": "ログインに失敗しました",
 	"settingsReset": "設定 JSON スキーマが変更され、JSON をリセットします。",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "設定",
 	"achievements": "実績",
 	"games": "Games",
