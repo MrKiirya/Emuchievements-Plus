@@ -216,7 +216,7 @@ def _parse_hashlibrary_payload(raw_text: str) -> Optional[Dict[str, int]]:
 
 
 def _download_hashlibrary_sync(user_agent: str) -> Optional[Dict[str, int]]:
-	ua = user_agent or "Emuchievements (+https://github.com/EmuDeck/Emuchievements)"
+	ua = user_agent or "EmuchievementsPlus (fork of https://github.com/EmuDeck/Emuchievements)"
 	try:
 		req = urllib.request.Request(HASHLIBRARY_URL, headers={"User-Agent": ua})
 		with urllib.request.urlopen(req, timeout=30) as resp:
