@@ -6,7 +6,8 @@ Modified by MrKiirya since December 2026.
 
 | Difference | Where | Upstream status |
 |---|---|---|
-| Game Info tab filled with RetroAchievements data, with a setting to turn it off | `src/ts/format.ts`, `src/ts/gameInfo.ts`, `src/ts/gameDetails.ts`, `src/ts/GameDetailsLoader.ts`, `src/ts/deckyGameDetailsSource.ts`, `src/ts/GamePageTabs.tsx`, `src/ts/components/gameInfoPanel.tsx`, `src/ts/shortcutNote.ts`, cache methods in `main.py` and `src/py/main.py` | not proposed yet |
+| Game Info tab filled with RetroAchievements data, with a setting to turn it off | `src/ts/format.ts`, `src/ts/gameInfo.ts`, `src/ts/gameDetails.ts`, `src/ts/GameDataLoader.ts`, `src/ts/GameDetailsLoader.ts`, `src/ts/deckyGameDataSource.ts`, `src/ts/GamePageTabs.tsx`, `src/ts/components/gamePagePanel.tsx`, `src/ts/components/gameInfoPanel.tsx`, `src/ts/shortcutNote.ts`, cache methods in `main.py` and `src/py/main.py` | not proposed yet |
+| Activity tab with achievements and leaderboard records by date, with a setting to turn it off | `src/ts/activity.ts`, `src/ts/gameRecords.ts`, `src/ts/GameRecordsLoader.ts`, `src/ts/components/activityPanel.tsx`, based on the Game Info tab | not proposed yet |
 | Release date is no longer lost when a RetroAchievements response is read | `src/ts/Mappers.ts` | not proposed yet |
 | Unit tests (`pnpm test`) | `tests/`, `tsconfig.test.json` | not proposed yet |
 | Separate name, plugin folder, page routes and user agent | `plugin.json`, `package.json`, `main.py`, `src/py/main.py`, `src/ts/AchievementsManager.ts`, `src/ts/index.tsx`, `src/ts/components/emuchievementsComponent.tsx`, localisation titles, CI packaging | fork only |
