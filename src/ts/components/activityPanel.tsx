@@ -98,8 +98,9 @@ const ActivityView: VFC<{ activity: Activity; onOpen(): void; }> = ({ activity, 
 
 const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ appId, state }) =>
 {
-	const game = useCachedGame<ActivitySource>(appId, state, true);
-	const activity = buildActivity(game, steamLocale());
+	const enabled = state.settings.general.activity !== false;
+	const game = useCachedGame<ActivitySource>(appId, state, enabled);
+	const activity = enabled ? buildActivity(game, steamLocale()) : undefined;
 	const openAchievements = () => Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
 	return activity ? <ActivityView activity={activity} onOpen={openAchievements} /> : null;
 };

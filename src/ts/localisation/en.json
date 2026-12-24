@@ -4,6 +4,8 @@
 	"settingsGamePage": "Show in Game Page",
 	"settingsGameInfo": "Show in Game Info Tab",
 	"settingsGameInfoDescription": "Show details from RetroAchievements in the Game Info tab of non-Steam games.",
+	"settingsActivity": "Show in Activity Tab",
+	"settingsActivityDescription": "Show your achievements by date in the Activity tab of non-Steam games.",
 	"gameInfoPlatform": "Platform",
 	"gameInfoDeveloper": "Developer",
 	"gameInfoPublisher": "Publisher",
