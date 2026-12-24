@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "outDir": "build/test"
+  },
+  "include": ["src/ts/SteamTypes.d.ts"],
+  "files": ["src/ts/Mappers.ts"]
+}
