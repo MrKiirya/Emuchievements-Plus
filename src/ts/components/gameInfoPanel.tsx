@@ -98,6 +98,7 @@ const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ 
 	const [attempt, setAttempt] = useState(0);
 	const lastGame = useRef<GameInfoSource>();
 	const manager = state.managers.achievementManager;
+	const enabled = state.settings.general.game_info !== false;
 
 	useEffect(() =>
 	{
@@ -113,7 +114,7 @@ const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ 
 	useEffect(() =>
 	{
 		// Only games already matched to RetroAchievements: other shortcuts must not be hashed from here
-		if (!known || game)
+		if (!enabled || !known || game)
 		{
 			setAttempt(0);
 			return;
@@ -125,13 +126,17 @@ const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ 
 			return () => clearTimeout(timer);
 		}
 		return;
-	}, [known, !game, appId, attempt]);
+	}, [enabled, known, !game, appId, attempt]);
 
 	if (game)
 	{
 		lastGame.current = game;
 	}
 	const shown = game ?? (known ? lastGame.current : undefined);
+	if (!enabled)
+	{
+		return null;
+	}
 
 	const locale: string | undefined = window.LocalizationManager?.m_rgLocalesToUse?.[0];
 	// A refresh briefly removes the game from memory, so the previous data stays visible

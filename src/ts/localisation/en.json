@@ -2,6 +2,8 @@
 	"settingsTitle": "Emuchievements Plus Settings",
 	"settingsGeneral": "General",
 	"settingsGamePage": "Show in Game Page",
+	"settingsGameInfo": "Show in Game Info Tab",
+	"settingsGameInfoDescription": "Show details from RetroAchievements in the Game Info tab of non-Steam games.",
 	"gameInfoPlatform": "Platform",
 	"gameInfoDeveloper": "Developer",
 	"gameInfoPublisher": "Publisher",
