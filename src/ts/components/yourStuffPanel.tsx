@@ -17,6 +17,7 @@ const styles: Record<string, CSSProperties> = {
 	heading: { fontSize: "16px", lineHeight: "20px", fontWeight: 700, color: "#fff", marginBottom: "8px" },
 	card: { borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)", padding: "16px" },
 	summary: { borderRadius: "4px" },
+	date: { marginLeft: "8px", fontSize: "14px", color: "#8b929a" },
 	award: { display: "flex", alignItems: "center", gap: "12px" },
 	body: { flex: 1, minWidth: 0 },
 	title: { fontSize: "16px", lineHeight: "22px", color: "#fff" },
@@ -49,9 +50,12 @@ const Summary: VFC<{ progress: Progress; }> = ({ progress }) =>
 	return (
 		<Focusable {...focusable} style={styles.summary}>
 			<div style={styles.award}>
-				<AwardIcon award={award} size={28} />
+				<AwardIcon award={award?.kind} size={28} />
 				<div style={styles.body}>
-					<div style={styles.title}>{t(award ? AWARDS[award].label : earned > 0 ? "awardNone" : "awardNotStarted")}</div>
+					<div style={styles.title}>
+						{t(award ? AWARDS[award.kind].label : earned > 0 ? "awardNone" : "awardNotStarted")}
+						{award?.date && <span style={styles.date}>{award.date}</span>}
+					</div>
 					<div style={styles.text}>
 						{[format(t("progressCount"), String(earned), total), left > 0 && format(t("progressLeft"), left)].filter(Boolean).join(" · ")}
 					</div>

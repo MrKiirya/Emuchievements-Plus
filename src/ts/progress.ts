@@ -26,7 +26,7 @@ export interface AchievementRow
 
 export interface Progress
 {
-	award?: AwardKind;
+	award?: { kind: AwardKind; date?: string; };
 	total: number;
 	/** In any mode. */
 	earned: number;
@@ -105,9 +105,10 @@ export function buildProgress(game: ProgressSource | null | undefined, locale?: 
 	const dated = earned.filter(({ at }) => at);
 	const dateFormat = new Intl.DateTimeFormat(supportedLocale(locale), { timeZone, year: "numeric", month: "short", day: "numeric" });
 	const formatDate = (at: number | undefined) => at ? dateFormat.format(at) : undefined;
+	const award = findAward(game);
 
 	return {
-		award: findAward(game)?.kind,
+		award: award && { kind: award.kind, date: formatDate(award.at) },
 		total: entries.length,
 		earned: earned.length,
 		hardcore: hardcore.length,

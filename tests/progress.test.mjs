@@ -32,6 +32,13 @@ test("separates hardcore from casual", () =>
 	assert.equal(progress.award, undefined);
 });
 
+test("dates the award in the device's time zone", () =>
+{
+	const game = { achievements: { 1: item("One", 5, hardcore("2025-01-03 22:00:00")) } };
+	assert.deepEqual(buildProgress(game, "en-US", "UTC").award, { kind: "mastered", date: "Jan 3, 2025" });
+	assert.deepEqual(buildProgress(game, "en-US", "Asia/Tokyo").award, { kind: "mastered", date: "Jan 4, 2025" });
+});
+
 test("shows the playtime, and the first achievement if there is more than one", () =>
 {
 	const game = (userTotalPlaytime, ...achievements) => buildProgress({ userTotalPlaytime, achievements: { ...achievements } }, "en-US", "UTC");
@@ -66,6 +73,6 @@ test("handles a game that was not started and missing data", () =>
 	assert.equal(progress.last, undefined);
 	assert.equal(progress.retroPoints, "0");
 	const unknown = buildProgress({ achievements: { 1: item("One", 5, hardcore("someday")) } });
-	assert.deepEqual([unknown.award, unknown.last], ["mastered", undefined]);
+	assert.deepEqual([unknown.award, unknown.last], [{ kind: "mastered", date: undefined }, undefined]);
 	for (const nothing of [undefined, null, {}, { achievements: {} }]) assert.equal(buildProgress(nothing), undefined);
 });
