@@ -247,8 +247,7 @@ export function rawGameToGame(game: GameRaw): Game
 			"TrueRatio",
 			"DisplayOrder",
 			"NumDistinctPlayersCasual",
-			"NumDistinctPlayersHardcore",
-			"Released"
+			"NumDistinctPlayersHardcore"
 		]
 	});
 }
