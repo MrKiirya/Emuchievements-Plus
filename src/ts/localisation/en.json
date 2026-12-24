@@ -20,6 +20,8 @@
 	"gameInfoFinished": "Completed / Mastered",
 	"gameInfoNotEnoughData": "Not enough data",
 	"gameInfoPlayerCount": "%% players",
+	"gameInfoShowHashes": "Show supported hashes (%%)",
+	"gameInfoHideHashes": "Hide supported hashes (%%)",
 	"settingsStoreCategory": "Add Store Category Icon",
 	"settingsDebugLogging": "Diagnostic Logging",
 	"settingsDebugLoggingDescription": "Write detailed Steam UI hook and query diagnostics to the Decky plugin log for troubleshooting.",

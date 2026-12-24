@@ -1,7 +1,7 @@
 import React, { Component, CSSProperties, ReactNode, useEffect, useRef, useState, VFC } from "react";
-import { Focusable } from "@decky/ui";
+import { DialogButton, Focusable } from "@decky/ui";
 import { EmuchievementsState } from "../hooks/achievementsContext";
-import { buildPlaytimeStats, GameDetails, PlaytimeStats, StatCell } from "../gameDetails";
+import { buildPlaytimeStats, GameDetails, GameHash, PlaytimeStats, StatCell } from "../gameDetails";
 import { GameDetailsLoader } from "../GameDetailsLoader";
 import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
 import { format, useTranslations } from "../useTranslations";
@@ -27,6 +27,9 @@ const styles: Record<string, CSSProperties> = {
 	block: { padding: "16px", borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
 	heading: { marginBottom: "12px", fontSize: "16px", lineHeight: "20px", fontWeight: 700, color: "#fff" },
 	table: { display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: "10px 16px", fontSize: "14px", lineHeight: "20px" },
+	hash: { padding: "8px 16px" },
+	hashName: { fontSize: "14px", lineHeight: "20px", color: "#dcdedf", overflowWrap: "anywhere" },
+	hashValue: { fontSize: "12px", lineHeight: "16px", fontFamily: "monospace", color: "#8b929a", overflowWrap: "anywhere" },
 	screenshots: { display: "flex", gap: "16px" },
 	screenshotFrame: { flex: "0 1 50%", minWidth: 0, borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
 	screenshot: { display: "block", width: "100%", height: "220px", objectFit: "contain" },
@@ -97,6 +100,26 @@ const PlaytimeStatsView: VFC<{ stats: PlaytimeStats; }> = ({ stats }) =>
 	);
 };
 
+/** Collapsed by default, because some games have dozens of hashes. */
+const HashList: VFC<{ hashes: GameHash[]; }> = ({ hashes }) =>
+{
+	const t = useTranslations();
+	const [open, setOpen] = useState(false);
+	return (
+		<Focusable>
+			<DialogButton onClick={() => setOpen(!open)}>
+				{format(t(open ? "gameInfoHideHashes" : "gameInfoShowHashes"), hashes.length)}
+			</DialogButton>
+			{open && hashes.map(({ md5, name, labels }) => (
+				<Focusable key={md5} {...focusable} style={styles.hash}>
+					<div style={styles.hashName}>{name}</div>
+					<div style={styles.hashValue}>{[md5, ...labels].join(" · ")}</div>
+				</Focusable>
+			))}
+		</Focusable>
+	);
+};
+
 const GameInfoView: VFC<{ info: GameInfo; details?: GameDetails; locale?: string; }> = ({ info, details, locale }) =>
 {
 	const t = useTranslations();
@@ -132,6 +155,7 @@ const GameInfoView: VFC<{ info: GameInfo; details?: GameDetails; locale?: string
 			{info.screenshots.length > 0 && <Focusable flow-children="row" style={styles.screenshots}>
 				{info.screenshots.map((src) => <Screenshot key={src} src={src} />)}
 			</Focusable>}
+			{details && details.hashes.length > 0 && <HashList hashes={details.hashes} />}
 		</Focusable>
 	);
 };
