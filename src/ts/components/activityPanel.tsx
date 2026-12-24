@@ -1,4 +1,4 @@
-import { CSSProperties, VFC } from "react";
+import { CSSProperties, memo, useCallback, useMemo, VFC } from "react";
 import { Focusable, Navigation } from "@decky/ui";
 import { FaStopwatch } from "react-icons/fa";
 import { Activity, ActivityAchievement, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
@@ -123,20 +123,22 @@ const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
 	);
 };
 
-const ActivityView: VFC<{ activity: Activity; onOpen(): void; }> = ({ activity, onOpen }) => (
+/** Memoized: a library scan sends many updates, and a feed can have more than a hundred rows. */
+const ActivityView = memo<{ activity: Activity; onOpen(): void; }>(({ activity, onOpen }) => (
 	<Focusable style={styles.panel}>
 		{activity.next.length > 0 && <NextAchievements achievements={activity.next} onOpen={onOpen} />}
 		{activity.days.map((day) => <Day key={day.key} day={day} onOpen={onOpen} />)}
 	</Focusable>
-);
+));
 
 const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameRecordsLoader; }> = ({ appId, state, loader }) =>
 {
 	const enabled = state.settings.general.activity !== false;
 	const game = useCachedGame<ActivitySource & { id: number; }>(appId, state, enabled);
 	const records = useGameData(loader, enabled ? game?.id : undefined, game);
-	const activity = enabled ? buildActivity(game, records?.records, steamLocale()) : undefined;
-	const openAchievements = () => Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
+	const locale = steamLocale();
+	const activity = useMemo(() => enabled ? buildActivity(game, records?.records, locale) : undefined, [enabled, game, records, locale]);
+	const openAchievements = useCallback(() => Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`), [appId]);
 	return activity ? <ActivityView activity={activity} onOpen={openAchievements} /> : null;
 };
 
