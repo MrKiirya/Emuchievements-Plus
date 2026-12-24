@@ -6,7 +6,7 @@ import { Activity, ActivityDay, ActivityRecord, ActivitySource, buildActivity, E
 import { GameRecordsLoader } from "../GameRecordsLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
-import { AchievementBadge } from "./achievementBadge";
+import { AchievementBadge, AwardIcon, AWARDS } from "./achievementBadge";
 import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
 import { focusable, PanelBoundary, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
@@ -19,6 +19,8 @@ const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "24px", padding: "16px 24px 24px" },
 	header: { display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "8px" },
 	heading: { fontSize: "16px", lineHeight: "20px", fontWeight: 700, color: "#fff" },
+	dayTitle: { display: "flex", alignItems: "center", gap: "12px" },
+	award: { display: "flex", alignItems: "center", gap: "6px", fontSize: "14px", lineHeight: "20px" },
 	count: { fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
 	next: { display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px" },
 	card: { display: "flex", flexDirection: "column", justifyContent: "space-between", gap: "4px", padding: "12px 10px", borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
@@ -147,7 +149,13 @@ const Day: VFC<{ day: ActivityDay; onOpen: OpenAchievement; returnTo?: string; }
 	return (
 		<div>
 			<div style={styles.header}>
-				<div style={styles.heading}>{day.title}</div>
+				<div style={styles.dayTitle}>
+					<div style={styles.heading}>{day.title}</div>
+					{day.award && <div style={{ ...styles.award, color: AWARDS[day.award].color }}>
+						<AwardIcon award={day.award} size={16} />
+						{t(AWARDS[day.award].label)}
+					</div>}
+				</div>
 				<div style={styles.count}>
 					{[
 						day.achievements > 0 && format(t("activityAchievementCount"), day.achievements),

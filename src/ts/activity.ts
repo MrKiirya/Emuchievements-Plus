@@ -2,7 +2,8 @@
  * Turns a cached RetroAchievements game into the feed shown in the Activity tab.
  * Pure functions only: no React, Steam or Decky imports, so they can be tested with plain Node.
  */
-import { AchievementSource, AchievementSummary, describeAchievement, parseUtc } from "./achievement";
+import { AchievementSummary, describeAchievement, parseUtc } from "./achievement";
+import { AwardKind, AwardSource, findAward } from "./award";
 import { formatNumber, positive, supportedLocale, text } from "./format";
 import { GameRecord } from "./gameRecords";
 
@@ -14,10 +15,9 @@ const MAX_SHOWN = 4;
 const HIGHLIGHTS = 3;
 
 /** The fields used here. Cached games can come from older plugin versions, so any field can be absent. */
-export interface ActivitySource
+export interface ActivitySource extends AwardSource
 {
 	numDistinctPlayers?: number | null;
-	achievements?: Record<string, AchievementSource> | null;
 }
 
 export interface EarnedAchievement extends AchievementSummary
@@ -47,6 +47,8 @@ export interface ActivityDay
 	title: string;
 	achievements: number;
 	records: number;
+	/** The highest award for the game, on the day it was given. */
+	award?: AwardKind;
 	/** Always visible: every record, and either all achievements or the rarest ones. */
 	items: ActivityItem[];
 	/** The other achievements of the day, newest first. */
@@ -169,11 +171,14 @@ export function buildActivity(
 			day.records.push(event);
 		}
 	}
+	const award = findAward(game);
+	const awardDay = award?.at === undefined ? undefined : dayFormat.format(award.at);
 	const days = Array.from(byDay, ([title, day]): ActivityDay => ({
 		key: title,
 		title,
 		achievements: day.earned.length,
 		records: day.records.length,
+		award: title === awardDay ? award?.kind : undefined,
 		...splitDay(day.earned, day.records),
 	}));
 

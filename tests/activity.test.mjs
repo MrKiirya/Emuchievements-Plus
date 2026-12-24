@@ -120,3 +120,15 @@ test("starts a long day with its rarest achievements and all records", () =>
 	assert.deepEqual(day.more.map((item) => item.title), ["Usual", "Unknown", "Common"]);
 	assert.deepEqual([day.achievements, day.records], [6, 1]);
 });
+
+test("marks the day of the award", () =>
+{
+	const source = game(achievement("One", 5, "2024-12-01 01:00:00"), achievement("Two", 5, "2024-12-03 01:00:00"), achievement("Missing", 5));
+	const awards = (more) => build({ ...source, ...more }).days.map((day) => [day.title, day.award]);
+	assert.deepEqual(awards({ highestAwardKind: "beaten-hardcore", highestAwardDate: "2024-12-01T01:00:00+00:00" }), [
+		["December 3, 2024", undefined], ["December 1, 2024", "beaten-hardcore"],
+	]);
+	assert.deepEqual(awards({}), [["December 3, 2024", undefined], ["December 1, 2024", undefined]]);
+	const all = build(game(...["2024-12-01", "2024-12-03"].map((day) => achievement(day, 5, `${day} 01:00:00`, { dateEarnedHardcore: `${day} 01:00:00` }))));
+	assert.deepEqual(all.days.map((day) => day.award), ["mastered", undefined]);
+});
