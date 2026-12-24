@@ -6,7 +6,7 @@ import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { AchievementBadge, AwardIcon, AWARDS, MODE_COLORS } from "./achievementBadge";
 import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
-import { PanelBoundary, steamLocale, useCachedGame } from "./gamePagePanel";
+import { PanelBoundary, steadyScroll, steamLocale, useCachedGame } from "./gamePagePanel";
 
 const PANEL = "your-stuff";
 
@@ -143,7 +143,7 @@ const ProgressView = memo<{ progress: Progress; onOpen: OpenAchievement; }>(({ p
 	const panel = useRef<HTMLDivElement>(null);
 	useReturn(PANEL, panel);
 	return (
-		<Focusable ref={panel} style={styles.panel}>
+		<Focusable ref={panel} {...steadyScroll} style={styles.panel}>
 			<div style={styles.heading}>{t("achievements")}</div>
 			<div style={styles.card}>
 				<Summary progress={progress} onOpen={onOpen} />

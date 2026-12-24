@@ -6,6 +6,12 @@ import { EmuchievementsState } from "../hooks/achievementsContext";
 /** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
 export const focusable = { focusable: true } as Record<string, unknown>;
 
+/**
+ * For the root of a panel. A tab slides in from the side, and an element selected meanwhile is still outside the screen.
+ * Steam would move the whole page sideways to reach it, unless it ignores the animation (its `NoTransform`).
+ */
+export const steadyScroll = { scrollIntoViewType: 1 } as Record<string, unknown>;
+
 /** A failed load sends no update, so it is retried a limited number of times. */
 const RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
 
