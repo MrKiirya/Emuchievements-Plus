@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { buildActivity, parseUtc } = require("../build/test/activity.js");
+const { parseUtc } = require("../build/test/achievement.js");
+const { buildActivity } = require("../build/test/activity.js");
 
 const achievement = (title, numAwarded, dateEarned = null, more = {}) => ({
 	title, description: `Do ${title}`, points: 5, badgeName: "00001", numAwarded, dateEarned, dateEarnedHardcore: null, ...more,

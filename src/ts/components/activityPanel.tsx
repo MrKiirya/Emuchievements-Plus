@@ -1,7 +1,8 @@
 import React, { CSSProperties, memo, RefObject, useCallback, useEffect, useMemo, useRef, useState, VFC } from "react";
 import { Focusable, Navigation, Router } from "@decky/ui";
 import { FaStopwatch } from "react-icons/fa";
-import { Activity, ActivityAchievement, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
+import { AchievementSummary } from "../achievement";
+import { Activity, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
 import { GameRecordsLoader } from "../GameRecordsLoader";
 import { selectAchievement } from "../achievementList";
 import { holdFocus, untilUserActs } from "../holdFocus";
@@ -42,9 +43,9 @@ function currentPage(): string | undefined
 	return (Router.WindowStore?.GamepadUIMainWindowInstance as any)?.m_history?.location?.key;
 }
 
-type OpenAchievement = (achievement: ActivityAchievement, from: EventTarget | null) => void;
+type OpenAchievement = (achievement: AchievementSummary, from: EventTarget | null) => void;
 
-function useFacts(): (achievement: ActivityAchievement) => string
+function useFacts(): (achievement: AchievementSummary) => string
 {
 	const t = useTranslations();
 	return ({ points, percent }) => [
@@ -53,7 +54,7 @@ function useFacts(): (achievement: ActivityAchievement) => string
 	].filter(Boolean).join(" · ");
 }
 
-const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen: OpenAchievement; }> = ({ achievements, onOpen }) =>
+const NextAchievements: VFC<{ achievements: AchievementSummary[]; onOpen: OpenAchievement; }> = ({ achievements, onOpen }) =>
 {
 	const t = useTranslations();
 	const facts = useFacts();

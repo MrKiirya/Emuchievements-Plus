@@ -2,10 +2,9 @@
  * Turns a cached RetroAchievements game into the feed shown in the Activity tab.
  * Pure functions only: no React, Steam or Decky imports, so they can be tested with plain Node.
  */
-import { formatNumber, formatPercent, positive, supportedLocale, text } from "./format";
+import { AchievementSource, AchievementSummary, describeAchievement, parseUtc } from "./achievement";
+import { formatNumber, positive, supportedLocale, text } from "./format";
 import { GameRecord } from "./gameRecords";
-
-const BADGES = "https://media.retroachievements.org/Badge/";
 
 const MAX_NEXT = 3;
 
@@ -14,19 +13,6 @@ const MAX_SHOWN = 4;
 
 const HIGHLIGHTS = 3;
 
-interface AchievementSource
-{
-	id?: number | null;
-	title?: string | null;
-	description?: string | null;
-	points?: number | null;
-	badgeName?: string | null;
-	numAwarded?: number | null;
-	/** `YYYY-MM-DD HH:MM:SS` in UTC. */
-	dateEarned?: unknown;
-	dateEarnedHardcore?: unknown;
-}
-
 /** The fields used here. Cached games can come from older plugin versions, so any field can be absent. */
 export interface ActivitySource
 {
@@ -34,18 +20,7 @@ export interface ActivitySource
 	achievements?: Record<string, AchievementSource> | null;
 }
 
-export interface ActivityAchievement
-{
-	key: string;
-	title: string;
-	description?: string;
-	badge?: string;
-	points?: string;
-	/** Share of the game's players who have it. */
-	percent?: string;
-}
-
-export interface EarnedAchievement extends ActivityAchievement
+export interface EarnedAchievement extends AchievementSummary
 {
 	kind: "achievement";
 	hardcore: boolean;
@@ -82,33 +57,9 @@ export interface ActivityDay
 export interface Activity
 {
 	/** Suggested next: the locked achievements that most players have earned. */
-	next: ActivityAchievement[];
+	next: AchievementSummary[];
 	/** Newest first, also within a day. */
 	days: ActivityDay[];
-}
-
-/** RetroAchievements dates are in UTC, but do not always include a UTC designator. */
-export function parseUtc(value: unknown): number | undefined
-{
-	const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.\d+)?(?:Z|\+00:00)?$/.exec(text(value) ?? "");
-	const time = match ? Date.parse(`${match[1]}T${match[2]}Z`) : NaN;
-	return Number.isNaN(time) ? undefined : time;
-}
-
-function describe(achievement: AchievementSource, key: string, players: number | undefined, earned: boolean, locale?: string): ActivityAchievement
-{
-	const badge = text(achievement.badgeName);
-	const points = positive(achievement.points);
-	const awarded = positive(achievement.numAwarded) ?? 0;
-	return {
-		key,
-		// "[m]" is an old way to mark missable achievements
-		title: (text(achievement.title) ?? "").replace(/\[m\]/g, "").trim(),
-		description: text(achievement.description),
-		badge: badge && `${BADGES}${badge}${earned ? "" : "_lock"}.png`,
-		points: points === undefined ? undefined : formatNumber(points, locale),
-		percent: players !== undefined && awarded <= players ? formatPercent(awarded / players, locale) : undefined,
-	};
 }
 
 interface Event<T extends ActivityItem = ActivityItem>
@@ -151,7 +102,7 @@ export function buildActivity(
 ): Activity | undefined
 {
 	const players = positive(game?.numDistinctPlayers);
-	const missing: Array<{ awarded: number; item: ActivityAchievement; }> = [];
+	const missing: Array<{ awarded: number; item: AchievementSummary; }> = [];
 	const events: Array<EarnedEvent | Event<ActivityRecord>> = [];
 	const timeFormat = new Intl.DateTimeFormat(supportedLocale(locale), { timeZone, hour: "numeric", minute: "2-digit" });
 
@@ -165,7 +116,7 @@ export function buildActivity(
 		const date = achievement.dateEarnedHardcore || achievement.dateEarned;
 		if (!date)
 		{
-			missing.push({ awarded: positive(achievement.numAwarded) ?? 0, item: describe(achievement, key, players, false, locale) });
+			missing.push({ awarded: positive(achievement.numAwarded) ?? 0, item: describeAchievement(achievement, key, players, false, locale) });
 			continue;
 		}
 		const at = parseUtc(date);
@@ -177,7 +128,7 @@ export function buildActivity(
 				points: positive(achievement.points) ?? 0,
 				item: {
 					kind: "achievement",
-					...describe(achievement, key, players, true, locale),
+					...describeAchievement(achievement, key, players, true, locale),
 					hardcore: Boolean(achievement.dateEarnedHardcore),
 					time: timeFormat.format(at),
 				},
