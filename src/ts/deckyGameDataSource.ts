@@ -1,14 +1,13 @@
 import { call, fetchNoCors } from "@decky/api";
 import { USER_AGENT } from "./AchievementsManager";
-import { GameDetails } from "./gameDetails";
-import { GameDetailsSource } from "./GameDetailsLoader";
+import { GameDataSource } from "./GameDataLoader";
 import type { Settings } from "./settings";
 
-export function createGameDetailsSource(settings: Settings): GameDetailsSource
+export function createGameDataSource(settings: Settings, kind: "details"): GameDataSource
 {
 	return {
-		read: (gameId) => call<[number], unknown>("get_cached_game_details", gameId),
-		save: (gameId, details) => call<[number, GameDetails], boolean>("save_cached_game_details", gameId, details),
+		read: (gameId) => call<[number], unknown>(`get_cached_game_${kind}`, gameId),
+		save: (gameId, data) => call<[number, unknown], boolean>(`save_cached_game_${kind}`, gameId, data),
 		canRequest: () => Boolean(settings.retroachievements.username && settings.retroachievements.api_key),
 		async request(endpoint, query)
 		{
