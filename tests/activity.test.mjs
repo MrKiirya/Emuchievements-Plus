@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+
+const require = createRequire(import.meta.url);
+const { buildActivity, parseUtc } = require("../build/test/activity.js");
+
+const achievement = (title, numAwarded, dateEarned = null, more = {}) => ({
+	title, description: `Do ${title}`, points: 5, badgeName: "00001", numAwarded, dateEarned, dateEarnedHardcore: null, ...more,
+});
+const game = (...achievements) => ({ numDistinctPlayers: 200, achievements: Object.fromEntries(achievements.map((item, i) => [i + 1, item])) });
+const build = (source, timeZone = "UTC") => buildActivity(source, "en-US", timeZone);
+
+test("reads dates as UTC, with or without a UTC designator", () =>
+{
+	const expected = Date.UTC(2024, 11, 1, 18, 42, 26);
+	assert.equal(parseUtc("2024-12-01 18:42:26"), expected);
+	assert.equal(parseUtc("2024-12-01T18:42:26+00:00"), expected);
+	assert.equal(parseUtc("2024-12-01T18:42:26.000000Z"), expected);
+	for (const bad of [null, "", "yesterday", "2024-13-01 00:00:00", {}]) assert.equal(parseUtc(bad), undefined);
+});
+
+test("groups earned achievements by day, newest first", () =>
+{
+	const { days } = build(game(
+		achievement("First", 100, "2024-11-30 10:00:00"),
+		achievement("Third", 50, "2024-12-01 12:30:00"),
+		achievement("Second", 60, "2024-12-01 09:00:00"),
+	));
+	assert.deepEqual(days.map((day) => [day.title, day.items.map((item) => item.title)]), [
+		["December 1, 2024", ["Third", "Second"]],
+		["November 30, 2024", ["First"]],
+	]);
+});
+
+test("uses the day of the device's time zone", () =>
+{
+	const source = game(achievement("Late", 1, "2024-12-01 22:30:00"));
+	assert.equal(build(source).days[0].title, "December 1, 2024");
+	assert.equal(build(source, "Asia/Tokyo").days[0].title, "December 2, 2024");
+	assert.match(build(source, "Asia/Tokyo").days[0].items[0].time, /^7:30\sAM$/);
+});
+
+test("describes an earned achievement", () =>
+{
+	const { days: [{ items: [item] }] } = build(game(
+		achievement("Win [m]", 50, "2024-12-01 09:00:00", { dateEarnedHardcore: "2024-12-02 09:00:00" })
+	));
+	assert.match(item.time, /^9:00\sAM$/);
+	assert.deepEqual({ ...item, time: "" }, {
+		key: "1", title: "Win", description: "Do Win [m]", points: "5", percent: "25%", hardcore: true, time: "",
+		badge: "https://media.retroachievements.org/Badge/00001.png",
+	});
+});
+
+test("suggests the three locked achievements most players have earned", () =>
+{
+	const { next, days } = build(game(
+		achievement("Rare", 1), achievement("Common", 150), achievement("Have it", 199, "2024-12-01 09:00:00"),
+		achievement("Half", 100), achievement("Some", 40),
+	));
+	assert.deepEqual(next.map((item) => item.title), ["Common", "Half", "Some"]);
+	assert.equal(next[0].badge, "https://media.retroachievements.org/Badge/00001_lock.png");
+	assert.equal(days.length, 1);
+});
+
+test("suggests nothing once everything is earned", () =>
+{
+	assert.deepEqual(build(game(achievement("Only", 10, "2024-12-01 09:00:00"))).next, []);
+});
+
+test("handles missing and malformed data", () =>
+{
+	for (const empty of [null, undefined, {}, { achievements: null }, { achievements: {} }, game({ title: "" }, null)])
+	{
+		assert.equal(build(empty), undefined);
+	}
+	const { next, days } = buildActivity({ achievements: { 7: { title: "Bare" }, 8: { title: "Bad date", dateEarned: "soon" } } }, "xx-invalid");
+	assert.deepEqual(next, [{ key: "7", title: "Bare", description: undefined, badge: undefined, points: undefined, percent: undefined }]);
+	assert.deepEqual(days, []);
+});
