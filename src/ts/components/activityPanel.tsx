@@ -85,7 +85,7 @@ const AchievementRow: VFC<{ item: EarnedAchievement; onOpen: OpenAchievement; ro
 			<div style={styles.side}>
 				<div style={styles.time}>{item.time}</div>
 				<div>{facts(item)}</div>
-				{item.hardcore && <div>{t("gameInfoHardcore")}</div>}
+				{item.mode === "hardcore" && <div>{t("gameInfoHardcore")}</div>}
 			</div>
 		</Focusable>
 	);

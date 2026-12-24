@@ -13,6 +13,7 @@ export interface AchievementSource
 	title?: string | null;
 	description?: string | null;
 	points?: number | null;
+	trueRatio?: number | null;
 	badgeName?: string | null;
 	numAwarded?: number | null;
 	/** `YYYY-MM-DD HH:MM:SS` in UTC. */
@@ -24,6 +25,8 @@ export interface AchievementSummary
 {
 	key: string;
 	title: string;
+	/** The mode it was earned in, undefined if it is locked. */
+	mode?: "hardcore" | "casual";
 	description?: string;
 	badge?: string;
 	points?: string;
@@ -48,6 +51,7 @@ export function describeAchievement(achievement: AchievementSource, key: string,
 		key,
 		// "[m]" is an old way to mark missable achievements
 		title: (text(achievement.title) ?? "").replace(/\[m\]/g, "").trim(),
+		mode: !earned ? undefined : achievement.dateEarnedHardcore ? "hardcore" : "casual",
 		description: text(achievement.description),
 		badge: badge && `${BADGES}${badge}${earned ? "" : "_lock"}.png`,
 		points: points === undefined ? undefined : formatNumber(points, locale),
