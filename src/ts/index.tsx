@@ -28,6 +28,8 @@ import { patchAppPage } from "./RoutePatches";
 import { createGamePageTabsWrapper } from "./GamePageTabs";
 import { getTranslateFunc } from "./useTranslations";
 import { GameListComponent } from "./components/gameListComponent";
+import { GameDetailsLoader } from "./GameDetailsLoader";
+import { createGameDetailsSource } from "./deckyGameDetailsSource";
 import { GameInfoPanel } from "./components/gameInfoPanel";
 import { FetchedAchievements, StoreCategory } from "./AchievementsManager";
 import { retroGameToSteamQueryData } from "./Mappers";
@@ -944,11 +946,13 @@ export default definePlugin(function ()
 		}
 	});
 
+	const gameDetailsLoader = new GameDetailsLoader(createGameDetailsSource(state.settings));
 	const wrapDetailsView = createGamePageTabsWrapper({
 		GameInfo: (overview) => <GameInfoPanel
 			key={overview.appid}
 			appId={overview.appid}
 			state={state}
+			loader={gameDetailsLoader}
 			onError={(error: any) => flog("error", `Game Info panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
 		/>
 	}, (error: any) => flog("error", `Game page tabs could not be extended: ${error?.message ?? String(error)}`));
