@@ -805,8 +805,5 @@ class Plugin:
 		pass
 
 	async def _migration(self):
-		decky_plugin.migrate_settings(
-			os.path.join(decky_plugin.DECKY_HOME, "settings", "emuchievements.json"))
-		if os.path.exists(os.path.join(decky_plugin.DECKY_PLUGIN_SETTINGS_DIR, "emuchievements.json")):
-			os.rename(os.path.join(decky_plugin.DECKY_PLUGIN_SETTINGS_DIR, "emuchievements.json"),
-					os.path.join(decky_plugin.DECKY_PLUGIN_SETTINGS_DIR, "settings.json"))
+		# The old settings file belongs to the original plugin, and a migration would move it
+		pass
