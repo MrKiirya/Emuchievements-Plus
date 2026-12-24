@@ -28,6 +28,7 @@ pnpm i       # Installs dependencies
 pnpm build   # Builds the plugin (production)
 pnpm dev     # Builds the plugin (development mode)
 pnpm watch   # Builds and watches for changes
+pnpm test    # Runs the unit tests
 ```
 
 CI uses Node 18 and pnpm 9. The ROM hasher in `backend/` is built separately with Docker, see `.github/workflows/main.yml`.
