@@ -1,4 +1,4 @@
-import { cloneElement, ComponentType, Fragment, isValidElement, ReactElement, ReactNode } from "react";
+import { cloneElement, ComponentType, isValidElement, ReactElement, ReactNode } from "react";
 import { SteamAppOverview } from "./SteamTypes";
 
 /**
@@ -22,9 +22,10 @@ interface GamePageTab
 	content: ReactNode;
 }
 
-export type GamePageTabContent = (overview: SteamAppOverview) => ReactNode;
+/** Returns the whole content of a tab. It has to include Steam's own. */
+export type GamePageTabContent = (overview: SteamAppOverview, steamContent: ReactNode) => ReactNode;
 
-/** Keyed by Steam's tab id, for example `GameInfo`. The content is placed above Steam's own. */
+/** Keyed by Steam's tab id, for example `GameInfo`. */
 export type GamePageTabContents = Record<string, GamePageTabContent>;
 
 type FunctionComponent = (props: any) => ReactNode;
@@ -85,6 +86,20 @@ function isTabControl(element: ReactElement<any>): boolean
 	return Array.isArray(tabs) && tabs.length > 0 && tabs.every((tab) => typeof tab?.id === "string" && "content" in tab);
 }
 
+/**
+ * Removes one of Steam's sections, for example `achievements`, from the content of a tab.
+ * Steam decides by a set of names what to render. Without that set the content stays as it is.
+ */
+export function withoutSection(content: ReactNode, section: string): ReactNode
+{
+	return replaceFirst(content, (element) => element.props?.setSections instanceof Set, (element) =>
+	{
+		const sections = new Set(element.props.setSections);
+		sections.delete(section);
+		return cloneElement(element, { setSections: sections });
+	});
+}
+
 export function createGamePageTabsWrapper(
 	contents: GamePageTabContents,
 	onError: (error: unknown) => void
@@ -124,7 +139,7 @@ export function createGamePageTabsWrapper(
 			{
 				const render = Object.prototype.hasOwnProperty.call(contents, tab.id) ? contents[tab.id] : undefined;
 				return render
-					? orOriginal(tab, () => ({ ...tab, content: <Fragment>{render(overview)}{tab.content}</Fragment> }))
+					? orOriginal(tab, () => ({ ...tab, content: render(overview, tab.content) }))
 					: tab;
 			});
 			extendedTabs.set(tabs, extended);

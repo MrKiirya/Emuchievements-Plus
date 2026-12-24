@@ -1,3 +1,4 @@
+import React from "react";
 import
 {
 	afterPatch,
@@ -959,20 +960,26 @@ export default definePlugin(function ()
 	const gameDetailsLoader = new GameDetailsLoader(createGameDataSource(state.settings, "details"));
 	const wrapDetailsView = createGamePageTabsWrapper({
 		// Steam's id of the Activity tab
-		WhatsNew: (overview) => <ActivityPanel
-			key={overview.appid}
-			appId={overview.appid}
-			state={state}
-			loader={gameRecordsLoader}
-			onError={(error: any) => flog("error", `Activity panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
-		/>,
-		GameInfo: (overview) => <GameInfoPanel
-			key={overview.appid}
-			appId={overview.appid}
-			state={state}
-			loader={gameDetailsLoader}
-			onError={(error: any) => flog("error", `Game Info panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
-		/>
+		WhatsNew: (overview, steamContent) => <>
+			<ActivityPanel
+				key={overview.appid}
+				appId={overview.appid}
+				state={state}
+				loader={gameRecordsLoader}
+				onError={(error: any) => flog("error", `Activity panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
+			/>
+			{steamContent}
+		</>,
+		GameInfo: (overview, steamContent) => <>
+			<GameInfoPanel
+				key={overview.appid}
+				appId={overview.appid}
+				state={state}
+				loader={gameDetailsLoader}
+				onError={(error: any) => flog("error", `Game Info panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
+			/>
+			{steamContent}
+		</>
 	}, (error: any) => flog("error", `Game page tabs could not be extended: ${error?.message ?? String(error)}`));
 
 	mountManager.addMount(patchAppPage({
