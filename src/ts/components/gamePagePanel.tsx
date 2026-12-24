@@ -1,0 +1,93 @@
+/** Shared parts of the panels added to the game page tabs. */
+import { Component, CSSProperties, ReactNode, useEffect, useRef, useState, VFC } from "react";
+import { EmuchievementsState } from "../hooks/achievementsContext";
+
+/** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
+export const focusable = { focusable: true } as Record<string, unknown>;
+
+/** A failed load sends no update, so it is retried a limited number of times. */
+const RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
+
+/** Images come from the network. One that fails to load is omitted. */
+export const RemoteImage: VFC<{ src: string; style: CSSProperties; onFailed?: () => void; }> = ({ src, style, onFailed }) =>
+{
+	const [failed, setFailed] = useState(false);
+	return failed ? null : <img src={src} alt="" style={style} onError={() =>
+	{
+		setFailed(true);
+		onFailed?.();
+	}} />;
+};
+
+export function steamLocale(): string | undefined
+{
+	return window.LocalizationManager?.m_rgLocalesToUse?.[0];
+}
+
+/**
+ * The RetroAchievements game matched to a shortcut, kept up to date while the panel is open.
+ * T lists the fields the panel reads: cached games come from older plugin versions too.
+ */
+export function useCachedGame<T>(appId: number, state: EmuchievementsState, enabled: boolean): T | undefined
+{
+	const [, setRevision] = useState(0);
+	const [attempt, setAttempt] = useState(0);
+	const lastGame = useRef<unknown>();
+	const manager = state.managers.achievementManager;
+
+	useEffect(() =>
+	{
+		const onUpdate = () => setRevision((revision) => revision + 1);
+		state.eventBus.addEventListener("update", onUpdate);
+		// Handles an update sent between the first render and this subscription
+		onUpdate();
+		return () => state.eventBus.removeEventListener("update", onUpdate);
+	}, [state]);
+
+	const game = manager.getCachedAchievements(appId)?.retro?.game;
+	const known = manager.isReady(appId);
+	useEffect(() =>
+	{
+		// Only games already matched to RetroAchievements: other shortcuts must not be hashed from here
+		if (!enabled || !known || game)
+		{
+			setAttempt(0);
+			return;
+		}
+		manager.fetchAchievements(appId);
+		if (attempt < RETRY_DELAYS_MS.length)
+		{
+			const timer = setTimeout(() => setAttempt(attempt + 1), RETRY_DELAYS_MS[attempt]);
+			return () => clearTimeout(timer);
+		}
+		return;
+	}, [enabled, known, !game, appId, attempt]);
+
+	if (game)
+	{
+		lastGame.current = game;
+	}
+	// A refresh briefly removes the game from memory, so the previous data stays visible
+	return (game ?? (known ? lastGame.current : undefined)) as T | undefined;
+}
+
+/** Contains any failure of a panel, so that Steam's own page keeps working. */
+export class PanelBoundary extends Component<{ onError(error: unknown): void; }, { failed: boolean; }>
+{
+	state = { failed: false };
+
+	static getDerivedStateFromError()
+	{
+		return { failed: true };
+	}
+
+	componentDidCatch(error: unknown)
+	{
+		this.props.onError(error);
+	}
+
+	render(): ReactNode
+	{
+		return this.state.failed ? null : this.props.children;
+	}
+}
