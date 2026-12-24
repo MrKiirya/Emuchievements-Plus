@@ -1,0 +1,168 @@
+import React, { Component, CSSProperties, ReactNode, useEffect, useRef, useState, VFC } from "react";
+import { Focusable } from "@decky/ui";
+import { EmuchievementsState } from "../hooks/achievementsContext";
+import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
+import { useTranslations } from "../useTranslations";
+
+/** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
+const focusable = { focusable: true } as Record<string, unknown>;
+
+/** A failed load sends no update, so it is retried a limited number of times. */
+const RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
+
+const styles: Record<string, CSSProperties> = {
+	panel: { display: "flex", flexDirection: "column", gap: "16px", padding: "16px 24px 24px" },
+	summary: { display: "flex", gap: "24px", padding: "16px", borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
+	boxArt: { width: "150px", maxHeight: "220px", objectFit: "contain", objectPosition: "top", flexShrink: 0 },
+	body: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "16px" },
+	title: { fontSize: "22px", lineHeight: "28px", fontWeight: 700, color: "#fff" },
+	facts: { display: "grid", gridTemplateColumns: "max-content 1fr", columnGap: "16px", rowGap: "4px", fontSize: "14px", lineHeight: "20px" },
+	label: { color: "#8b929a" },
+	value: { color: "#dcdedf", overflowWrap: "anywhere" },
+	stats: { display: "flex", flexWrap: "wrap", gap: "12px 32px" },
+	statValue: { fontSize: "18px", lineHeight: "24px", color: "#fff" },
+	statLabel: { fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
+	screenshots: { display: "flex", gap: "16px" },
+	screenshotFrame: { flex: "0 1 50%", minWidth: 0, borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
+	screenshot: { display: "block", width: "100%", height: "220px", objectFit: "contain" },
+};
+
+/** Images come from the network. One that fails to load is omitted. */
+const RemoteImage: VFC<{ src: string; style: CSSProperties; onFailed?: () => void; }> = ({ src, style, onFailed }) =>
+{
+	const [failed, setFailed] = useState(false);
+	return failed ? null : <img src={src} alt="" style={style} onError={() =>
+	{
+		setFailed(true);
+		onFailed?.();
+	}} />;
+};
+
+const Screenshot: VFC<{ src: string; }> = ({ src }) =>
+{
+	const [failed, setFailed] = useState(false);
+	return failed ? null : (
+		<Focusable {...focusable} style={styles.screenshotFrame}>
+			<RemoteImage src={src} style={styles.screenshot} onFailed={() => setFailed(true)} />
+		</Focusable>
+	);
+};
+
+const Stat: VFC<{ label: string; value: string; }> = ({ label, value }) => (
+	<div>
+		<div style={styles.statValue}>{value}</div>
+		<div style={styles.statLabel}>{label}</div>
+	</div>
+);
+
+const GameInfoView: VFC<{ info: GameInfo; }> = ({ info }) =>
+{
+	const t = useTranslations();
+	const facts: Array<[string, string | undefined]> = [
+		[t("gameInfoPlatform"), info.platform],
+		[t("gameInfoDeveloper"), info.developer],
+		[t("gameInfoPublisher"), info.publisher],
+		[t("gameInfoGenre"), info.genre],
+		[t("gameInfoReleased"), info.released],
+	];
+
+	return (
+		<Focusable style={styles.panel}>
+			<Focusable {...focusable} style={styles.summary}>
+				{info.boxArt && <RemoteImage key={info.boxArt} src={info.boxArt} style={styles.boxArt} />}
+				<div style={styles.body}>
+					{info.title && <div style={styles.title}>{info.title}</div>}
+					<div style={styles.facts}>
+						{facts.map(([label, value]) => value && <React.Fragment key={label}>
+							<div style={styles.label}>{label}</div>
+							<div style={styles.value}>{value}</div>
+						</React.Fragment>)}
+					</div>
+					<div style={styles.stats}>
+						{info.achievements && <Stat label={t("achievements")} value={info.achievements} />}
+						{info.points && <Stat label={t("gameInfoPoints")} value={info.points} />}
+						{info.players && <Stat label={t("gameInfoPlayers")} value={info.players} />}
+					</div>
+				</div>
+			</Focusable>
+			{info.screenshots.length > 0 && <Focusable flow-children="row" style={styles.screenshots}>
+				{info.screenshots.map((src) => <Screenshot key={src} src={src} />)}
+			</Focusable>}
+		</Focusable>
+	);
+};
+
+const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ appId, state }) =>
+{
+	const [, setRevision] = useState(0);
+	const [attempt, setAttempt] = useState(0);
+	const lastGame = useRef<GameInfoSource>();
+	const manager = state.managers.achievementManager;
+
+	useEffect(() =>
+	{
+		const onUpdate = () => setRevision((revision) => revision + 1);
+		state.eventBus.addEventListener("update", onUpdate);
+		// Handles an update sent between the first render and this subscription
+		onUpdate();
+		return () => state.eventBus.removeEventListener("update", onUpdate);
+	}, [state]);
+
+	const game = manager.getCachedAchievements(appId)?.retro?.game;
+	const known = manager.isReady(appId);
+	useEffect(() =>
+	{
+		// Only games already matched to RetroAchievements: other shortcuts must not be hashed from here
+		if (!known || game)
+		{
+			setAttempt(0);
+			return;
+		}
+		manager.fetchAchievements(appId);
+		if (attempt < RETRY_DELAYS_MS.length)
+		{
+			const timer = setTimeout(() => setAttempt(attempt + 1), RETRY_DELAYS_MS[attempt]);
+			return () => clearTimeout(timer);
+		}
+		return;
+	}, [known, !game, appId, attempt]);
+
+	if (game)
+	{
+		lastGame.current = game;
+	}
+	const shown = game ?? (known ? lastGame.current : undefined);
+
+	const locale: string | undefined = window.LocalizationManager?.m_rgLocalesToUse?.[0];
+	// A refresh briefly removes the game from memory, so the previous data stays visible
+	const info = buildGameInfo(shown, locale);
+	return info ? <GameInfoView info={info} /> : null;
+};
+
+interface GameInfoPanelProps
+{
+	appId: number;
+	state: EmuchievementsState;
+	onError(error: unknown): void;
+}
+
+/** Contains any failure of the panel, so that Steam's own page keeps working. */
+export class GameInfoPanel extends Component<GameInfoPanelProps, { failed: boolean; }>
+{
+	state = { failed: false };
+
+	static getDerivedStateFromError()
+	{
+		return { failed: true };
+	}
+
+	componentDidCatch(error: unknown)
+	{
+		this.props.onError(error);
+	}
+
+	render(): ReactNode
+	{
+		return this.state.failed ? null : <GameInfoContent appId={this.props.appId} state={this.props.state} />;
+	}
+}

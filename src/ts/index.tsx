@@ -25,8 +25,10 @@ import
 } from "./SteamTypes";
 import { EventBus, MountManager } from "./System";
 import { patchAppPage } from "./RoutePatches";
+import { createGamePageTabsWrapper } from "./GamePageTabs";
 import { getTranslateFunc } from "./useTranslations";
 import { GameListComponent } from "./components/gameListComponent";
+import { GameInfoPanel } from "./components/gameInfoPanel";
 import { FetchedAchievements, StoreCategory } from "./AchievementsManager";
 import { retroGameToSteamQueryData } from "./Mappers";
 declare global
@@ -942,8 +944,18 @@ export default definePlugin(function ()
 		}
 	});
 
+	const wrapDetailsView = createGamePageTabsWrapper({
+		GameInfo: (overview) => <GameInfoPanel
+			key={overview.appid}
+			appId={overview.appid}
+			state={state}
+			onError={(error: any) => flog("error", `Game Info panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
+		/>
+	}, (error: any) => flog("error", `Game page tabs could not be extended: ${error?.message ?? String(error)}`));
+
 	mountManager.addMount(patchAppPage({
 		patchSectionsSet,
+		wrapDetailsView,
 		onAppDetailsSectionsDiscovered: (proto) => ensureAppDetailsSectionsPatched(proto, "route"),
 		onAppOverviewDiscovered: (proto) => ensureAppOverviewPatched(proto, "route"),
 		onQueryClientsProbed: (discovered, appid) =>
