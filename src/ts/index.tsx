@@ -30,6 +30,7 @@ import { getTranslateFunc } from "./useTranslations";
 import { GameListComponent } from "./components/gameListComponent";
 import { GameDetailsLoader } from "./GameDetailsLoader";
 import { createGameDetailsSource } from "./deckyGameDetailsSource";
+import { ActivityPanel } from "./components/activityPanel";
 import { GameInfoPanel } from "./components/gameInfoPanel";
 import { FetchedAchievements, StoreCategory } from "./AchievementsManager";
 import { retroGameToSteamQueryData } from "./Mappers";
@@ -948,6 +949,13 @@ export default definePlugin(function ()
 
 	const gameDetailsLoader = new GameDetailsLoader(createGameDetailsSource(state.settings));
 	const wrapDetailsView = createGamePageTabsWrapper({
+		// Steam's id of the Activity tab
+		WhatsNew: (overview) => <ActivityPanel
+			key={overview.appid}
+			appId={overview.appid}
+			state={state}
+			onError={(error: any) => flog("error", `Activity panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
+		/>,
 		GameInfo: (overview) => <GameInfoPanel
 			key={overview.appid}
 			appId={overview.appid}
