@@ -1075,7 +1075,8 @@ export class AchievementManager implements Manager
 			`?z=${encodeURIComponent(settings.retroachievements.username)}` +
 			`&y=${encodeURIComponent(settings.retroachievements.api_key)}` +
 			`&u=${encodeURIComponent(settings.retroachievements.username)}` +
-			`&g=${game_id}`;
+			`&g=${game_id}` +
+			`&a=1`; // The highest award of the user for the game
 
 		let retry = 0;
 		let sleep_ms = 2000;
