@@ -6,6 +6,9 @@ Modified by MrKiirya since December 2026.
 
 | Difference | Where | Upstream status |
 |---|---|---|
+| Game Info tab filled with RetroAchievements data, with a setting to turn it off | `src/ts/format.ts`, `src/ts/gameInfo.ts`, `src/ts/gameDetails.ts`, `src/ts/GameDetailsLoader.ts`, `src/ts/deckyGameDetailsSource.ts`, `src/ts/GamePageTabs.tsx`, `src/ts/components/gameInfoPanel.tsx`, `src/ts/shortcutNote.ts`, cache methods in `main.py` and `src/py/main.py` | not proposed yet |
+| Release date is no longer lost when a RetroAchievements response is read | `src/ts/Mappers.ts` | not proposed yet |
+| Unit tests (`pnpm test`) | `tests/`, `tsconfig.test.json` | not proposed yet |
 | Separate name, plugin folder, page routes and user agent | `plugin.json`, `package.json`, `main.py`, `src/py/main.py`, `src/ts/AchievementsManager.ts`, `src/ts/index.tsx`, `src/ts/components/emuchievementsComponent.tsx`, localisation titles, CI packaging | fork only |
 | The old settings file is not migrated, because it belongs to the original | `main.py`, `src/py/main.py` | fork only |
 

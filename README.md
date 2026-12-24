@@ -6,13 +6,20 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 
 | Tab of the game page | Emuchievements | Emuchievements Plus | Status |
 |---|---|---|---|
-| Game Info | Steam's note about non-Steam games | about the game: box art, developer, publisher, genre, release date, playtime stats, supported hashes | planned |
+| Game Info | Steam's note about non-Steam games | about the game: box art, platform, developer, publisher, genre, release date, achievements, points and players, playtime stats, screenshots, supported hashes | done |
 | Your Stuff | achievements | your progress: playtime, points, rank and award above the achievements | planned |
 | Activity | empty | your history: achievements by the date you earned them | planned |
 | Community | empty | other players: high scores, latest masteries, leaderboards, comments | planned |
 
 - All data comes from RetroAchievements, and data it does not provide is omitted.
 - Achievements keep working as in the original.
+
+### Game Info
+
+- It uses the game data the plugin already downloads for achievements. Playtime stats and hashes take three more requests, made only when the tab is opened and cached for a week.
+- Games that are not matched to RetroAchievements, or have no achievements there, keep Steam's own tab.
+- It can be turned off in **Settings → General → Show in Game Info Tab**.
+- Tested on a Steam Deck with SteamOS 3.9 and Decky 4.0.
 
 [FORK.md](FORK.md) lists the differences from the original and what the fork is based on.
 
