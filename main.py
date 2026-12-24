@@ -642,6 +642,28 @@ class Plugin:
 			logger.error(f"Error saving cached game {game_id}: {e}")
 			return False
 
+	# The "Game Info" details are stored next to the game, so clearing the cache removes both
+	async def get_cached_game_details(self, game_id: int) -> Optional[dict]:
+		try:
+			details_path = os.path.join(_get_cache_dir(), GAMES_DIR_NAME, f"{int(game_id)}.details.json")
+			if not os.path.isfile(details_path):
+				return None
+			with open(details_path, "r", encoding="utf-8") as f:
+				data = json.load(f)
+			return data if isinstance(data, dict) else None
+		except Exception as e:
+			logger.error(f"Error reading details of game {game_id}: {e}")
+			return None
+
+	async def save_cached_game_details(self, game_id: int, details: dict) -> bool:
+		try:
+			details_path = os.path.join(_get_cache_dir(), GAMES_DIR_NAME, f"{int(game_id)}.details.json")
+			_atomic_write_json(details_path, details)
+			return True
+		except Exception as e:
+			logger.error(f"Error saving details of game {game_id}: {e}")
+			return False
+
 	async def delete_cached_game(self, game_id: int) -> bool:
 		try:
 			gid = int(game_id)
@@ -651,6 +673,9 @@ class Plugin:
 			if os.path.isfile(game_path):
 				os.remove(game_path)
 				logger.debug(f"Deleted cached game {gid}")
+			details_path = os.path.join(_get_cache_dir(), GAMES_DIR_NAME, f"{gid}.details.json")
+			if os.path.isfile(details_path):
+				os.remove(details_path)
 			return True
 		except Exception as e:
 			logger.error(f"Error deleting cached game {game_id}: {e}")
