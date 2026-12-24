@@ -6,8 +6,9 @@ import { Activity, ActivityDay, ActivityRecord, ActivitySource, buildActivity, E
 import { GameRecordsLoader } from "../GameRecordsLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
+import { AchievementBadge } from "./achievementBadge";
 import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
-import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
+import { focusable, PanelBoundary, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
 const PANEL = "activity";
 
@@ -24,13 +25,11 @@ const styles: Record<string, CSSProperties> = {
 	cardTop: { display: "flex", gap: "12px" },
 	items: { display: "flex", flexDirection: "column", gap: "4px" },
 	row: { display: "flex", alignItems: "center", gap: "16px", padding: "10px 16px", borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
-	badge: { width: "48px", height: "48px", borderRadius: "4px", flexShrink: 0 },
-	recordIcon: { display: "flex", alignItems: "center", justifyContent: "center", fontSize: "24px", color: "#8b929a" },
+	recordIcon: { width: "48px", height: "48px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "24px", color: "#8b929a" },
 	body: { flex: 1, minWidth: 0 },
 	title: { fontSize: "14px", lineHeight: "20px", color: "#fff", overflowWrap: "anywhere" },
 	text: { fontSize: "12px", lineHeight: "16px", color: "#8b929a", overflowWrap: "anywhere" },
 	badges: { display: "flex", gap: "6px" },
-	smallBadge: { width: "28px", height: "28px", borderRadius: "3px" },
 	side: { flexShrink: 0, textAlign: "right", fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
 	time: { fontSize: "14px", lineHeight: "20px", color: "#dcdedf" },
 };
@@ -57,7 +56,7 @@ const NextAchievements: VFC<{ achievements: AchievementSummary[]; onOpen: OpenAc
 				{achievements.map((achievement) => (
 					<Focusable key={achievement.key} data-achievement={achievement.key} style={styles.card} onActivate={({ currentTarget }) => onOpen(achievement, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
 						<div style={styles.cardTop}>
-							{achievement.badge && <RemoteImage src={achievement.badge} style={styles.badge} />}
+							<AchievementBadge achievement={achievement} size={48} />
 							<div style={styles.body}>
 								<div style={styles.title}>{achievement.title}</div>
 								<div style={styles.text}>{achievement.description}</div>
@@ -77,7 +76,7 @@ const AchievementRow: VFC<{ item: EarnedAchievement; onOpen: OpenAchievement; ro
 	const facts = useFacts();
 	return (
 		<Focusable ref={rowRef} data-achievement={item.key} style={styles.row} onActivate={({ currentTarget }) => onOpen(item, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
-			{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
+			<AchievementBadge achievement={item} size={48} />
 			<div style={styles.body}>
 				<div style={styles.title}>{item.title}</div>
 				<div style={styles.text}>{item.description}</div>
@@ -85,7 +84,6 @@ const AchievementRow: VFC<{ item: EarnedAchievement; onOpen: OpenAchievement; ro
 			<div style={styles.side}>
 				<div style={styles.time}>{item.time}</div>
 				<div>{facts(item)}</div>
-				{item.mode === "hardcore" && <div>{t("gameInfoHardcore")}</div>}
 			</div>
 		</Focusable>
 	);
@@ -96,7 +94,7 @@ const RecordRow: VFC<{ item: ActivityRecord; }> = ({ item }) =>
 	const t = useTranslations();
 	return (
 		<Focusable {...focusable} style={styles.row}>
-			<div style={{ ...styles.badge, ...styles.recordIcon }}><FaStopwatch /></div>
+			<div style={styles.recordIcon}><FaStopwatch /></div>
 			<div style={styles.body}>
 				<div style={styles.title}>{format(t("activityRecord"), item.title)} · {item.score}</div>
 				<div style={styles.text}>{item.description}</div>
@@ -135,8 +133,7 @@ const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen: OpenAch
 			{open && achievements.map((item, i) => <AchievementRow key={item.key} item={item} onOpen={onOpen} rowRef={i === 0 ? firstRow : undefined} />)}
 			<Focusable style={styles.row} onActivate={toggle} onOKActionDescription={label}>
 				{!open && <div style={styles.badges}>
-					{achievements.slice(0, MAX_SMALL_BADGES).map((item) =>
-						item.badge && <RemoteImage key={item.key} src={item.badge} style={styles.smallBadge} />)}
+					{achievements.slice(0, MAX_SMALL_BADGES).map((item) => <AchievementBadge key={item.key} achievement={item} size={28} />)}
 				</div>}
 				<div style={styles.title}>{label}</div>
 			</Focusable>
