@@ -33,7 +33,7 @@
 	"activityRank": "Rank %%",
 	"activityShowMore": "Show %% More",
 	"activityShowLess": "Show Less",
-	"activityOpenAchievements": "View Achievements",
+	"activityOpenAchievements": "View Achievement",
 	"settingsStoreCategory": "Add Store Category Icon",
 	"settingsDebugLogging": "Diagnostic Logging",
 	"settingsDebugLoggingDescription": "Write detailed Steam UI hook and query diagnostics to the Decky plugin log for troubleshooting.",

@@ -3,6 +3,7 @@ import { Focusable, Navigation } from "@decky/ui";
 import { FaStopwatch } from "react-icons/fa";
 import { Activity, ActivityAchievement, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
 import { GameRecordsLoader } from "../GameRecordsLoader";
+import { selectAchievement } from "../achievementList";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
@@ -31,6 +32,8 @@ const styles: Record<string, CSSProperties> = {
 	time: { fontSize: "14px", lineHeight: "20px", color: "#dcdedf" },
 };
 
+type OpenAchievement = (achievement: ActivityAchievement, from: EventTarget | null) => void;
+
 function useFacts(): (achievement: ActivityAchievement) => string
 {
 	const t = useTranslations();
@@ -40,7 +43,7 @@ function useFacts(): (achievement: ActivityAchievement) => string
 	].filter(Boolean).join(" · ");
 }
 
-const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen(): void; }> = ({ achievements, onOpen }) =>
+const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen: OpenAchievement; }> = ({ achievements, onOpen }) =>
 {
 	const t = useTranslations();
 	const facts = useFacts();
@@ -51,7 +54,7 @@ const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen(): voi
 			</div>
 			<Focusable flow-children="row" style={styles.next}>
 				{achievements.map((achievement) => (
-					<Focusable key={achievement.key} style={styles.card} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
+					<Focusable key={achievement.key} style={styles.card} onActivate={({ currentTarget }) => onOpen(achievement, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
 						<div style={styles.cardTop}>
 							{achievement.badge && <RemoteImage src={achievement.badge} style={styles.badge} />}
 							<div style={styles.body}>
@@ -67,12 +70,12 @@ const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen(): voi
 	);
 };
 
-const AchievementRow: VFC<{ item: EarnedAchievement; onOpen(): void; rowRef?: RefObject<HTMLDivElement>; }> = ({ item, onOpen, rowRef }) =>
+const AchievementRow: VFC<{ item: EarnedAchievement; onOpen: OpenAchievement; rowRef?: RefObject<HTMLDivElement>; }> = ({ item, onOpen, rowRef }) =>
 {
 	const t = useTranslations();
 	const facts = useFacts();
 	return (
-		<Focusable ref={rowRef} style={styles.row} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
+		<Focusable ref={rowRef} style={styles.row} onActivate={({ currentTarget }) => onOpen(item, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
 			{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
 			<div style={styles.body}>
 				<div style={styles.title}>{item.title}</div>
@@ -106,7 +109,7 @@ const RecordRow: VFC<{ item: ActivityRecord; }> = ({ item }) =>
 };
 
 /** The achievements of a long day that are not among its rarest ones. */
-const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen(): void; }> = ({ achievements, onOpen }) =>
+const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen: OpenAchievement; }> = ({ achievements, onOpen }) =>
 {
 	const t = useTranslations();
 	const [open, setOpen] = useState(false);
@@ -134,7 +137,7 @@ const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen(): void;
 	);
 };
 
-const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
+const Day: VFC<{ day: ActivityDay; onOpen: OpenAchievement; }> = ({ day, onOpen }) =>
 {
 	const t = useTranslations();
 	return (
@@ -159,7 +162,7 @@ const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
 };
 
 /** Memoized: a library scan sends many updates, and a feed can have more than a hundred rows. */
-const ActivityView = memo<{ activity: Activity; onOpen(): void; }>(({ activity, onOpen }) => (
+const ActivityView = memo<{ activity: Activity; onOpen: OpenAchievement; }>(({ activity, onOpen }) => (
 	<Focusable style={styles.panel}>
 		{activity.next.length > 0 && <NextAchievements achievements={activity.next} onOpen={onOpen} />}
 		{activity.days.map((day) => <Day key={day.key} day={day} onOpen={onOpen} />)}
@@ -173,7 +176,16 @@ const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; loader: 
 	const records = useGameData(loader, enabled ? game?.id : undefined, game);
 	const locale = steamLocale();
 	const activity = useMemo(() => enabled ? buildActivity(game, records?.records, locale) : undefined, [enabled, game, records, locale]);
-	const openAchievements = useCallback(() => Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`), [appId]);
+	const openAchievements = useCallback<OpenAchievement>((achievement, from) =>
+	{
+		Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
+		// The plugin runs in another window than the page
+		const doc = (from as Element | null)?.ownerDocument;
+		if (doc)
+		{
+			void selectAchievement(doc, achievement);
+		}
+	}, [appId]);
 	return activity ? <ActivityView activity={activity} onOpen={openAchievements} /> : null;
 };
 
