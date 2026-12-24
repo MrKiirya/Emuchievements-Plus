@@ -24,6 +24,8 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 ### Activity
 
 - Achievements come from the data that is already cached. Records take one more request, made when the tab is opened at most every ten minutes and again after playing.
+- A day with more than four achievements starts with its three rarest. The others open in place.
+- Selecting an achievement opens Steam's list at that achievement, and Back returns to it in the feed.
 - A record is listed on the day it last improved, with its current rank. RetroAchievements does not keep older results.
 - It can be turned off in **Settings → General → Show in Activity Tab**.
 - Tested on a Steam Deck with SteamOS 3.9 and Decky 4.0, moving through the feed with key presses.
