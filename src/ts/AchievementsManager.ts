@@ -62,7 +62,7 @@ const ARCHIVE_ROM_REGEX = /\.(zip|7z)$/i;
 const CACHE_SCHEMA_VERSION = 1;
 const USER_PROGRESS_BATCH_SIZE = 80;
 const STALE_GAME_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days for silent background stale-while-revalidate
-const USER_AGENT = `EmuchievementsPlus/${process.env.VERSION} (fork of https://github.com/EmuDeck/Emuchievements)`;
+export const USER_AGENT = `EmuchievementsPlus/${process.env.VERSION} (fork of https://github.com/EmuDeck/Emuchievements)`;
 
 const flog = (level: "info" | "warn" | "error", message: string) =>
 	call<[string, string], void>("log_frontend", level, message).catch(() => {});

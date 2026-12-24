@@ -5,5 +5,5 @@
     "outDir": "build/test"
   },
   "include": ["src/ts/SteamTypes.d.ts"],
-  "files": ["src/ts/format.ts", "src/ts/gameInfo.ts", "src/ts/gameDetails.ts", "src/ts/Mappers.ts"]
+  "files": ["src/ts/format.ts", "src/ts/gameInfo.ts", "src/ts/gameDetails.ts", "src/ts/GameDetailsLoader.ts", "src/ts/Mappers.ts"]
 }
