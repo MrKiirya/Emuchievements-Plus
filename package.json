@@ -1,7 +1,7 @@
 {
-	"name": "emuchievements",
-	"version": "2.4.1",
-	"description": "Plugin for viewing RetroAchievements progress. Part of the EmuDeck Project",
+	"name": "emuchievements-plus",
+	"version": "2.4.1-plus.1",
+	"description": "Fork of Emuchievements that fills the game page tabs with RetroAchievements data",
 	"scripts": {
 		"build": "shx rm -rf dist && rollup -c",
 		"dev": "shx rm -rf dist && RELEASE_TYPE=development rollup -c",
@@ -10,7 +10,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/EmuDeck/Emuchievements.git"
+		"url": "git+https://github.com/MrKiirya/Emuchievements-Plus.git"
 	},
 	"keywords": [
 		"decky",
@@ -23,13 +23,15 @@
 	"author": "Witherking25 'Kernel Panic' <witherking@withertech.com>",
 	"contributors": [
 		"mrosenbergtech",
-		"AurorusFur"
+		"AurorusFur",
+		"MusicMinchas",
+		"MrKiirya"
 	],
 	"license": "GPL-3",
 	"bugs": {
-		"url": "https://github.com/EmuDeck/Emuchievements/issues"
+		"url": "https://github.com/MrKiirya/Emuchievements-Plus/issues"
 	},
-	"homepage": "https://github.com/EmuDeck/Emuchievements#readme",
+	"homepage": "https://github.com/MrKiirya/Emuchievements-Plus#readme",
 	"devDependencies": {
 		"@decky/api": "1.1.3",
 		"@decky/ui": "4.11.1",

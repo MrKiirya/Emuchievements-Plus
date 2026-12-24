@@ -1,11 +1,11 @@
 {
-  "name": "Emuchievements",
-  "author": "Kernel Panic",
+  "name": "Emuchievements Plus",
+  "author": "Kernel Panic, MrKiirya",
   "api_version": 1,
   "flags": [],
   "publish": {
     "tags": ["EmuDeck", "retroachievements"],
-    "description": "Plugin for viewing RetroAchievements progress. Part of the EmuDeck Project",
-    "image": "https://opengraph.githubassets.com/1/EmuDeck/Emuchievements"
+    "description": "Fork of Emuchievements that fills the game page tabs with RetroAchievements data",
+    "image": "https://opengraph.githubassets.com/1/MrKiirya/Emuchievements-Plus"
   }
 }
