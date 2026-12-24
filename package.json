@@ -6,7 +6,7 @@
 		"build": "shx rm -rf dist && rollup -c",
 		"dev": "shx rm -rf dist && RELEASE_TYPE=development rollup -c",
 		"watch": "rollup -c -w",
-		"test": "shx rm -rf build/test && tsc -p tsconfig.test.json && node --test tests/format.test.mjs tests/gameInfo.test.mjs tests/gameDetails.test.mjs tests/gameDetailsLoader.test.mjs tests/shortcutNote.test.mjs tests/gameRecords.test.mjs tests/activity.test.mjs tests/mappers.test.mjs"
+		"test": "shx rm -rf build/test && tsc -p tsconfig.test.json && node --test tests/format.test.mjs tests/gameInfo.test.mjs tests/gameDetails.test.mjs tests/gameDetailsLoader.test.mjs tests/shortcutNote.test.mjs tests/gameRecords.test.mjs tests/gameRecordsLoader.test.mjs tests/activity.test.mjs tests/mappers.test.mjs"
 	},
 	"repository": {
 		"type": "git",
