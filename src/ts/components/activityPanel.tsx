@@ -1,9 +1,10 @@
 import React, { CSSProperties, memo, RefObject, useCallback, useEffect, useMemo, useRef, useState, VFC } from "react";
-import { Focusable, Navigation } from "@decky/ui";
+import { Focusable, Navigation, Router } from "@decky/ui";
 import { FaStopwatch } from "react-icons/fa";
 import { Activity, ActivityAchievement, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
 import { GameRecordsLoader } from "../GameRecordsLoader";
 import { selectAchievement } from "../achievementList";
+import { holdFocus, untilUserActs } from "../holdFocus";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
@@ -32,6 +33,15 @@ const styles: Record<string, CSSProperties> = {
 	time: { fontSize: "14px", lineHeight: "20px", color: "#dcdedf" },
 };
 
+/** Where the feed was left for the achievement list, to return there with Back. */
+let leftAt: { page: string; achievement: string; } | undefined;
+
+/** Identifies the current page in Steam's history: Back returns to the same key, any other visit has a new one. */
+function currentPage(): string | undefined
+{
+	return (Router.WindowStore?.GamepadUIMainWindowInstance as any)?.m_history?.location?.key;
+}
+
 type OpenAchievement = (achievement: ActivityAchievement, from: EventTarget | null) => void;
 
 function useFacts(): (achievement: ActivityAchievement) => string
@@ -54,7 +64,7 @@ const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen: OpenA
 			</div>
 			<Focusable flow-children="row" style={styles.next}>
 				{achievements.map((achievement) => (
-					<Focusable key={achievement.key} style={styles.card} onActivate={({ currentTarget }) => onOpen(achievement, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
+					<Focusable key={achievement.key} data-achievement={achievement.key} style={styles.card} onActivate={({ currentTarget }) => onOpen(achievement, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
 						<div style={styles.cardTop}>
 							{achievement.badge && <RemoteImage src={achievement.badge} style={styles.badge} />}
 							<div style={styles.body}>
@@ -75,7 +85,7 @@ const AchievementRow: VFC<{ item: EarnedAchievement; onOpen: OpenAchievement; ro
 	const t = useTranslations();
 	const facts = useFacts();
 	return (
-		<Focusable ref={rowRef} style={styles.row} onActivate={({ currentTarget }) => onOpen(item, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
+		<Focusable ref={rowRef} data-achievement={item.key} style={styles.row} onActivate={({ currentTarget }) => onOpen(item, currentTarget)} onOKActionDescription={t("activityOpenAchievements")}>
 			{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
 			<div style={styles.body}>
 				<div style={styles.title}>{item.title}</div>
@@ -109,24 +119,30 @@ const RecordRow: VFC<{ item: ActivityRecord; }> = ({ item }) =>
 };
 
 /** The achievements of a long day that are not among its rarest ones. */
-const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen: OpenAchievement; }> = ({ achievements, onOpen }) =>
+const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen: OpenAchievement; returnTo?: string; }> = ({ achievements, onOpen, returnTo }) =>
 {
 	const t = useTranslations();
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(() => achievements.some(({ key }) => key === returnTo));
+	const openedByUser = useRef(false);
 	const firstRow = useRef<HTMLDivElement>(null);
 	useEffect(() =>
 	{
 		// The button moves below the new rows, so the first of them is selected
-		if (open)
+		if (open && openedByUser.current)
 		{
 			firstRow.current?.focus();
 		}
 	}, [open]);
+	const toggle = () =>
+	{
+		openedByUser.current = true;
+		setOpen(!open);
+	};
 	const label = open ? t("activityShowLess") : format(t("activityShowMore"), achievements.length);
 	return (
 		<>
 			{open && achievements.map((item, i) => <AchievementRow key={item.key} item={item} onOpen={onOpen} rowRef={i === 0 ? firstRow : undefined} />)}
-			<Focusable style={styles.row} onActivate={() => setOpen(!open)} onOKActionDescription={label}>
+			<Focusable style={styles.row} onActivate={toggle} onOKActionDescription={label}>
 				{!open && <div style={styles.badges}>
 					{achievements.slice(0, MAX_SMALL_BADGES).map((item) =>
 						item.badge && <RemoteImage key={item.key} src={item.badge} style={styles.smallBadge} />)}
@@ -137,7 +153,7 @@ const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen: OpenAch
 	);
 };
 
-const Day: VFC<{ day: ActivityDay; onOpen: OpenAchievement; }> = ({ day, onOpen }) =>
+const Day: VFC<{ day: ActivityDay; onOpen: OpenAchievement; returnTo?: string; }> = ({ day, onOpen, returnTo }) =>
 {
 	const t = useTranslations();
 	return (
@@ -155,19 +171,35 @@ const Day: VFC<{ day: ActivityDay; onOpen: OpenAchievement; }> = ({ day, onOpen 
 				{day.items.map((item) => item.kind === "record"
 					? <RecordRow key={item.key} item={item} />
 					: <AchievementRow key={item.key} item={item} onOpen={onOpen} />)}
-				{day.more.length > 0 && <MoreAchievements achievements={day.more} onOpen={onOpen} />}
+				{day.more.length > 0 && <MoreAchievements achievements={day.more} onOpen={onOpen} returnTo={returnTo} />}
 			</div>
 		</div>
 	);
 };
 
 /** Memoized: a library scan sends many updates, and a feed can have more than a hundred rows. */
-const ActivityView = memo<{ activity: Activity; onOpen: OpenAchievement; }>(({ activity, onOpen }) => (
-	<Focusable style={styles.panel}>
-		{activity.next.length > 0 && <NextAchievements achievements={activity.next} onOpen={onOpen} />}
-		{activity.days.map((day) => <Day key={day.key} day={day} onOpen={onOpen} />)}
-	</Focusable>
-));
+const ActivityView = memo<{ activity: Activity; onOpen: OpenAchievement; }>(({ activity, onOpen }) =>
+{
+	const panel = useRef<HTMLDivElement>(null);
+	const [returnTo] = useState(() => leftAt && leftAt.page === currentPage() ? leftAt.achievement : undefined);
+	useEffect(() =>
+	{
+		leftAt = undefined;
+		const doc = panel.current?.ownerDocument;
+		if (doc && returnTo !== undefined)
+		{
+			const find = () => Array.from(panel.current?.querySelectorAll<HTMLElement>("[data-achievement]") ?? [])
+				.find((row) => row.dataset.achievement === returnTo);
+			void untilUserActs(doc, (interrupted) => holdFocus(doc, find, interrupted));
+		}
+	}, []);
+	return (
+		<Focusable ref={panel} style={styles.panel}>
+			{activity.next.length > 0 && <NextAchievements achievements={activity.next} onOpen={onOpen} />}
+			{activity.days.map((day) => <Day key={day.key} day={day} onOpen={onOpen} returnTo={returnTo} />)}
+		</Focusable>
+	);
+});
 
 const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameRecordsLoader; }> = ({ appId, state, loader }) =>
 {
@@ -178,6 +210,8 @@ const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; loader: 
 	const activity = useMemo(() => enabled ? buildActivity(game, records?.records, locale) : undefined, [enabled, game, records, locale]);
 	const openAchievements = useCallback<OpenAchievement>((achievement, from) =>
 	{
+		const page = currentPage();
+		leftAt = page ? { page, achievement: achievement.key } : undefined;
 		Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
 		// The plugin runs in another window than the page
 		const doc = (from as Element | null)?.ownerDocument;
