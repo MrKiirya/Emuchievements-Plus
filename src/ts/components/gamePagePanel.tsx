@@ -72,8 +72,11 @@ export function useCachedGame<T>(appId: number, state: EmuchievementsState, enab
 	return (game ?? (known ? lastGame.current : undefined)) as T | undefined;
 }
 
-/** Extra data of a game, undefined until it is loaded. */
-export function useGameData<T extends { fetchedAt: number; }>(loader: GameDataLoader<T>, gameId: number | undefined): T | undefined
+/**
+ * Extra data of a game, undefined until it is loaded.
+ * @param revision a change of it asks the loader again, which decides whether a request is needed
+ */
+export function useGameData<T extends { fetchedAt: number; }>(loader: GameDataLoader<T>, gameId: number | undefined, revision?: unknown): T | undefined
 {
 	const [loaded, setLoaded] = useState<{ gameId: number; data: T; }>();
 	useEffect(() =>
@@ -88,7 +91,7 @@ export function useGameData<T extends { fetchedAt: number; }>(loader: GameDataLo
 		{
 			active = false;
 		};
-	}, [loader, gameId]);
+	}, [loader, gameId, revision]);
 	// The game can be matched again while the tab is open
 	return loaded?.gameId === gameId ? loaded?.data : undefined;
 }

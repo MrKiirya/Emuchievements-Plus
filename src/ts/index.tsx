@@ -901,6 +901,8 @@ export default definePlugin(function ()
 		}
 	});
 
+	const gameRecordsLoader = new GameRecordsLoader(createGameDataSource(state.settings, "records"));
+
 	mountManager.addMount({
 		mount: function (): void
 		{
@@ -933,6 +935,12 @@ export default definePlugin(function ()
 					} else
 					{
 						untrackRunningAppDetails(update.unAppID);
+						const gameId = state.managers.achievementManager.getCachedAchievements(update.unAppID)?.retro?.game?.id;
+						if (gameId)
+						{
+							// The refresh below replaces the cached game, which makes an open Activity tab load records again
+							gameRecordsLoader.expire(gameId);
+						}
 						void state.managers.achievementManager.refreshSingleApp(update.unAppID);
 					}
 				}
@@ -949,7 +957,6 @@ export default definePlugin(function ()
 	});
 
 	const gameDetailsLoader = new GameDetailsLoader(createGameDataSource(state.settings, "details"));
-	const gameRecordsLoader = new GameRecordsLoader(createGameDataSource(state.settings, "records"));
 	const wrapDetailsView = createGamePageTabsWrapper({
 		// Steam's id of the Activity tab
 		WhatsNew: (overview) => <ActivityPanel

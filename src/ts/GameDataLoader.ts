@@ -35,9 +35,17 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 {
 	private readonly downloads = new Map<number, Promise<T | undefined>>();
 	private readonly failedAt = new Map<number, number>();
+	private readonly expired = new Set<number>();
 	private queue: Promise<unknown> = Promise.resolve();
 
 	constructor(private readonly source: GameDataSource, private readonly kind: GameDataKind<T>) { }
+
+	/** Forces a request on the next load, even if the data is recent or the last request failed. */
+	expire(gameId: number): void
+	{
+		this.expired.add(gameId);
+		this.failedAt.delete(gameId);
+	}
 
 	/** Calls back with stored data at once, even if it is old, and again after it was refreshed. */
 	async load(gameId: number, onLoaded: (data: T) => void): Promise<void>
@@ -48,7 +56,7 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 			onLoaded(stored);
 			const age = this.source.now() - stored.fetchedAt;
 			// A negative age means that the clock was wrong when the file was written
-			if (age >= 0 && age < this.kind.freshMs)
+			if (age >= 0 && age < this.kind.freshMs && !this.expired.has(gameId))
 			{
 				return;
 			}
@@ -80,6 +88,8 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 		{
 			return undefined;
 		}
+		// Cleared before the download, because the data can expire again during it
+		const expired = this.expired.delete(gameId);
 		try
 		{
 			const data = await kind.download(source, gameId);
@@ -90,6 +100,10 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 		} catch (error: any)
 		{
 			this.failedAt.set(gameId, source.now());
+			if (expired)
+			{
+				this.expired.add(gameId);
+			}
 			source.warn(`Could not load ${kind.name} of game ${gameId}: ${error?.message ?? String(error)}`);
 			return undefined;
 		}
