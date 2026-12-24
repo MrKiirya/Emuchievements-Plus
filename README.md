@@ -1,35 +1,43 @@
-# Emuchievements 
-[![Crowdin](https://badges.crowdin.net/emuchievements/localized.svg)](https://crowdin.com/project/emuchievements)
+# Emuchievements Plus
 
-![Decky Loader](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplugins.deckbrew.xyz%2Fplugins&query=%24%5B%3F(%40.name%20%3D%3D%20'Emuchievements')%5D.downloads&suffix=%20installs&label=decky&color=3ea6a3)
+A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky Loader plugin that shows RetroAchievements progress on the Steam Deck. Steam leaves most tabs on the pages of emulated games empty. The fork fills them with data from RetroAchievements.
 
-Decky Loader Steam Deck Plugin for viewing RetroAchievements progress.
+## Roadmap
+
+| Tab of the game page | Emuchievements | Emuchievements Plus | Status |
+|---|---|---|---|
+| Game Info | Steam's note about non-Steam games | about the game: box art, developer, publisher, genre, release date, playtime stats, supported hashes | planned |
+| Your Stuff | achievements | your progress: playtime, points, rank and award above the achievements | planned |
+| Activity | empty | your history: achievements by the date you earned them | planned |
+| Community | empty | other players: high scores, latest masteries, leaderboards, comments | planned |
+
+- All data comes from RetroAchievements, and data it does not provide is omitted.
+- Achievements keep working as in the original.
+
+[FORK.md](FORK.md) lists the differences from the original and what the fork is based on.
+
+## Using it next to the original
+
+Both plugins change the same game page, so keep only one of them enabled in Decky's settings. The fork has its own settings and cache: log in to RetroAchievements again after installing it.
 
 ## Building
 
 ```bash
+git clone --recursive https://github.com/MrKiirya/Emuchievements-Plus.git
 pnpm i       # Installs dependencies
 pnpm build   # Builds the plugin (production)
 pnpm dev     # Builds the plugin (development mode)
 pnpm watch   # Builds and watches for changes
 ```
 
-vscode and intellij IDEA run configs are included
+CI uses Node 18 and pnpm 9. The ROM hasher in `backend/` is built separately with Docker, see `.github/workflows/main.yml`.
 
 ## Translation
 
-If you are multilingual and would like to help translate Emuchievements, please visit the crowdin page and help my american ass
+Translations of the original are managed on [Crowdin](https://crowdin.com/project/emuchievements). Strings added by this fork are written in English.
 
-https://crowdin.com/project/emuchievements
+## Credits and license
 
-ask me over on the decky loader discord for an invite
+Emuchievements was created by Witherking25 "Kernel Panic" and is part of the EmuDeck project, with contributions from mrosenbergtech, AurorusFur, MusicMinchas and others.
 
-## License
-
-This project is licensed under the [GNU General Public License v3.0](LICENSE).
-
-### Third-Party Licenses
-
-This project includes third-party open-source software components. Full copyright notices and license texts for these dependencies are available in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
-
-
+This project is licensed under the [GNU General Public License v3.0](LICENSE), like the original. Notices for bundled components are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
