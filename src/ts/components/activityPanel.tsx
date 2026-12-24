@@ -1,9 +1,11 @@
 import { CSSProperties, VFC } from "react";
 import { Focusable, Navigation } from "@decky/ui";
-import { Activity, ActivityAchievement, ActivityDay, ActivitySource, buildActivity } from "../activity";
+import { FaStopwatch } from "react-icons/fa";
+import { Activity, ActivityAchievement, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
+import { GameRecordsLoader } from "../GameRecordsLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
-import { PanelBoundary, RemoteImage, steamLocale, useCachedGame } from "./gamePagePanel";
+import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "24px", padding: "16px 24px 24px" },
@@ -16,6 +18,7 @@ const styles: Record<string, CSSProperties> = {
 	items: { display: "flex", flexDirection: "column", gap: "4px" },
 	row: { display: "flex", alignItems: "center", gap: "16px", padding: "10px 16px", borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
 	badge: { width: "48px", height: "48px", borderRadius: "4px", flexShrink: 0 },
+	recordIcon: { display: "flex", alignItems: "center", justifyContent: "center", fontSize: "24px", color: "#8b929a" },
 	body: { flex: 1, minWidth: 0 },
 	title: { fontSize: "14px", lineHeight: "20px", color: "#fff", overflowWrap: "anywhere" },
 	text: { fontSize: "12px", lineHeight: "16px", color: "#8b929a", overflowWrap: "anywhere" },
@@ -59,31 +62,62 @@ const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen(): voi
 	);
 };
 
-const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
+const AchievementRow: VFC<{ item: EarnedAchievement; onOpen(): void; }> = ({ item, onOpen }) =>
 {
 	const t = useTranslations();
 	const facts = useFacts();
 	return (
+		<Focusable style={styles.row} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
+			{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
+			<div style={styles.body}>
+				<div style={styles.title}>{item.title}</div>
+				<div style={styles.text}>{item.description}</div>
+			</div>
+			<div style={styles.side}>
+				<div style={styles.time}>{item.time}</div>
+				<div>{facts(item)}</div>
+				{item.hardcore && <div>{t("gameInfoHardcore")}</div>}
+			</div>
+		</Focusable>
+	);
+};
+
+const RecordRow: VFC<{ item: ActivityRecord; }> = ({ item }) =>
+{
+	const t = useTranslations();
+	return (
+		<Focusable {...focusable} style={styles.row}>
+			<div style={{ ...styles.badge, ...styles.recordIcon }}><FaStopwatch /></div>
+			<div style={styles.body}>
+				<div style={styles.title}>{format(t("activityRecord"), item.title)} · {item.score}</div>
+				<div style={styles.text}>{item.description}</div>
+			</div>
+			<div style={styles.side}>
+				<div style={styles.time}>{item.time}</div>
+				{item.rank && <div>{format(t("activityRank"), item.rank)}</div>}
+			</div>
+		</Focusable>
+	);
+};
+
+const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
+{
+	const t = useTranslations();
+	return (
 		<div>
 			<div style={styles.header}>
 				<div style={styles.heading}>{day.title}</div>
-				<div style={styles.count}>{format(t("activityAchievementCount"), day.achievements)}</div>
+				<div style={styles.count}>
+					{[
+						day.achievements > 0 && format(t("activityAchievementCount"), day.achievements),
+						day.records > 0 && format(t("activityRecordCount"), day.records),
+					].filter(Boolean).join(" · ")}
+				</div>
 			</div>
 			<div style={styles.items}>
-				{day.items.map((item) => item.kind === "achievement" && (
-					<Focusable key={item.key} style={styles.row} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
-						{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
-						<div style={styles.body}>
-							<div style={styles.title}>{item.title}</div>
-							<div style={styles.text}>{item.description}</div>
-						</div>
-						<div style={styles.side}>
-							<div style={styles.time}>{item.time}</div>
-							<div>{facts(item)}</div>
-							{item.hardcore && <div>{t("gameInfoHardcore")}</div>}
-						</div>
-					</Focusable>
-				))}
+				{day.items.map((item) => item.kind === "record"
+					? <RecordRow key={item.key} item={item} />
+					: <AchievementRow key={item.key} item={item} onOpen={onOpen} />)}
 			</div>
 		</div>
 	);
@@ -96,16 +130,17 @@ const ActivityView: VFC<{ activity: Activity; onOpen(): void; }> = ({ activity, 
 	</Focusable>
 );
 
-const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ appId, state }) =>
+const ActivityContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameRecordsLoader; }> = ({ appId, state, loader }) =>
 {
 	const enabled = state.settings.general.activity !== false;
-	const game = useCachedGame<ActivitySource>(appId, state, enabled);
-	const activity = enabled ? buildActivity(game, [], steamLocale()) : undefined;
+	const game = useCachedGame<ActivitySource & { id: number; }>(appId, state, enabled);
+	const records = useGameData(loader, enabled ? game?.id : undefined);
+	const activity = enabled ? buildActivity(game, records?.records, steamLocale()) : undefined;
 	const openAchievements = () => Navigation.Navigate(`/library/app/${appId}/achievements/my/individual`);
 	return activity ? <ActivityView activity={activity} onOpen={openAchievements} /> : null;
 };
 
-export const ActivityPanel: VFC<{ appId: number; state: EmuchievementsState; onError(error: unknown): void; }> = ({ onError, ...props }) => (
+export const ActivityPanel: VFC<{ appId: number; state: EmuchievementsState; loader: GameRecordsLoader; onError(error: unknown): void; }> = ({ onError, ...props }) => (
 	<PanelBoundary onError={onError}>
 		<ActivityContent {...props} />
 	</PanelBoundary>
