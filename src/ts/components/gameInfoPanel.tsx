@@ -1,8 +1,10 @@
 import React, { Component, CSSProperties, ReactNode, useEffect, useRef, useState, VFC } from "react";
 import { Focusable } from "@decky/ui";
 import { EmuchievementsState } from "../hooks/achievementsContext";
+import { buildPlaytimeStats, GameDetails, PlaytimeStats, StatCell } from "../gameDetails";
+import { GameDetailsLoader } from "../GameDetailsLoader";
 import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
-import { useTranslations } from "../useTranslations";
+import { format, useTranslations } from "../useTranslations";
 
 /** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
 const focusable = { focusable: true } as Record<string, unknown>;
@@ -22,6 +24,9 @@ const styles: Record<string, CSSProperties> = {
 	stats: { display: "flex", flexWrap: "wrap", gap: "12px 32px" },
 	statValue: { fontSize: "18px", lineHeight: "24px", color: "#fff" },
 	statLabel: { fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
+	block: { padding: "16px", borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
+	heading: { marginBottom: "12px", fontSize: "16px", lineHeight: "20px", fontWeight: 700, color: "#fff" },
+	table: { display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: "10px 16px", fontSize: "14px", lineHeight: "20px" },
 	screenshots: { display: "flex", gap: "16px" },
 	screenshotFrame: { flex: "0 1 50%", minWidth: 0, borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
 	screenshot: { display: "block", width: "100%", height: "220px", objectFit: "contain" },
@@ -55,7 +60,44 @@ const Stat: VFC<{ label: string; value: string; }> = ({ label, value }) => (
 	</div>
 );
 
-const GameInfoView: VFC<{ info: GameInfo; }> = ({ info }) =>
+const Cell: VFC<{ cell: StatCell; timed?: boolean; }> = ({ cell, timed }) =>
+{
+	const t = useTranslations();
+	return (
+		<div>
+			{timed && <div style={styles.value}>{cell.time ?? t("gameInfoNotEnoughData")}</div>}
+			<div style={timed ? styles.statLabel : styles.value}>
+				{format(t("gameInfoPlayerCount"), cell.players)}{cell.percent && ` (${cell.percent})`}
+			</div>
+		</div>
+	);
+};
+
+const PlaytimeStatsView: VFC<{ stats: PlaytimeStats; }> = ({ stats }) =>
+{
+	const t = useTranslations();
+	return (
+		<Focusable {...focusable} style={styles.block}>
+			<div style={styles.heading}>{t("gameInfoPlaytimeStats")}</div>
+			<div style={styles.table}>
+				<div style={styles.label}>{t("gameInfoMedianTime")}</div>
+				<div style={styles.label}>{t("gameInfoCasual")}</div>
+				<div style={styles.label}>{t("gameInfoHardcore")}</div>
+				<div>{t("gameInfoUnlocked")}</div>
+				<Cell cell={stats.unlocked.casual} />
+				<Cell cell={stats.unlocked.hardcore} />
+				<div>{t("gameInfoBeaten")}</div>
+				<Cell cell={stats.beaten.casual} timed />
+				<Cell cell={stats.beaten.hardcore} timed />
+				<div>{t("gameInfoFinished")}</div>
+				<Cell cell={stats.finished.casual} timed />
+				<Cell cell={stats.finished.hardcore} timed />
+			</div>
+		</Focusable>
+	);
+};
+
+const GameInfoView: VFC<{ info: GameInfo; details?: GameDetails; locale?: string; }> = ({ info, details, locale }) =>
 {
 	const t = useTranslations();
 	const facts: Array<[string, string | undefined]> = [
@@ -65,6 +107,7 @@ const GameInfoView: VFC<{ info: GameInfo; }> = ({ info }) =>
 		[t("gameInfoGenre"), info.genre],
 		[t("gameInfoReleased"), info.released],
 	];
+	const stats = details && buildPlaytimeStats(details, locale);
 
 	return (
 		<Focusable style={styles.panel}>
@@ -85,6 +128,7 @@ const GameInfoView: VFC<{ info: GameInfo; }> = ({ info }) =>
 					</div>
 				</div>
 			</Focusable>
+			{stats && <PlaytimeStatsView stats={stats} />}
 			{info.screenshots.length > 0 && <Focusable flow-children="row" style={styles.screenshots}>
 				{info.screenshots.map((src) => <Screenshot key={src} src={src} />)}
 			</Focusable>}
@@ -92,11 +136,31 @@ const GameInfoView: VFC<{ info: GameInfo; }> = ({ info }) =>
 	);
 };
 
-const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ appId, state }) =>
+function useGameDetails(loader: GameDetailsLoader, gameId: number | undefined): GameDetails | undefined
+{
+	const [loaded, setLoaded] = useState<{ gameId: number; details: GameDetails; }>();
+	useEffect(() =>
+	{
+		if (gameId === undefined)
+		{
+			return;
+		}
+		let active = true;
+		void loader.load(gameId, (details) => active && setLoaded({ gameId, details }));
+		return () =>
+		{
+			active = false;
+		};
+	}, [loader, gameId]);
+	// The game can be matched again while the tab is open
+	return loaded?.gameId === gameId ? loaded?.details : undefined;
+}
+
+const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameDetailsLoader; }> = ({ appId, state, loader }) =>
 {
 	const [, setRevision] = useState(0);
 	const [attempt, setAttempt] = useState(0);
-	const lastGame = useRef<GameInfoSource>();
+	const lastGame = useRef<GameInfoSource & { id: number; }>();
 	const manager = state.managers.achievementManager;
 	const enabled = state.settings.general.game_info !== false;
 
@@ -133,6 +197,8 @@ const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ 
 		lastGame.current = game;
 	}
 	const shown = game ?? (known ? lastGame.current : undefined);
+	const gameId = enabled ? shown?.id : undefined;
+	const details = useGameDetails(loader, gameId);
 	if (!enabled)
 	{
 		return null;
@@ -141,13 +207,14 @@ const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; }> = ({ 
 	const locale: string | undefined = window.LocalizationManager?.m_rgLocalesToUse?.[0];
 	// A refresh briefly removes the game from memory, so the previous data stays visible
 	const info = buildGameInfo(shown, locale);
-	return info ? <GameInfoView info={info} /> : null;
+	return info ? <GameInfoView info={info} details={details} locale={locale} /> : null;
 };
 
 interface GameInfoPanelProps
 {
 	appId: number;
 	state: EmuchievementsState;
+	loader: GameDetailsLoader;
 	onError(error: unknown): void;
 }
 
@@ -168,6 +235,6 @@ export class GameInfoPanel extends Component<GameInfoPanelProps, { failed: boole
 
 	render(): ReactNode
 	{
-		return this.state.failed ? null : <GameInfoContent appId={this.props.appId} state={this.props.state} />;
+		return this.state.failed ? null : <GameInfoContent appId={this.props.appId} state={this.props.state} loader={this.props.loader} />;
 	}
 }
