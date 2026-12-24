@@ -10,6 +10,8 @@ export interface AppPagePatchHooks
 	onAppOverviewDiscovered?: (proto: any) => void;
 	onQueryClientsProbed?: (discovered: Array<{ client: any; source: string; }>, appid?: number) => void;
 	onAppDetailsViewWrapped?: () => void;
+	/** Must return the same component for the same view, or React remounts the page */
+	wrapDetailsView?: <T>(view: T) => T;
 }
 
 function isQueryClientLike(val: unknown): boolean
@@ -173,7 +175,7 @@ export function patchAppPage(hooks: AppPagePatchHooks): Mountable
 					}
 				}
 
-				return createElement(originalView as any, nextProps);
+				return createElement((hooks.wrapDetailsView?.(originalView) ?? originalView) as any, nextProps);
 			};
 			wrappedDetailsViews.set(originalView, wrapped);
 			hooks.onAppDetailsViewWrapped?.();
