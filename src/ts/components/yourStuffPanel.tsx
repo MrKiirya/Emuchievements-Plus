@@ -6,7 +6,7 @@ import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { AchievementBadge, AwardIcon, AWARDS, MODE_COLORS } from "./achievementBadge";
 import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
-import { focusable, PanelBoundary, steamLocale, useCachedGame } from "./gamePagePanel";
+import { PanelBoundary, steamLocale, useCachedGame } from "./gamePagePanel";
 
 const PANEL = "your-stuff";
 
@@ -16,7 +16,8 @@ const styles: Record<string, CSSProperties> = {
 	panel: { padding: "16px 24px 8px" },
 	heading: { fontSize: "16px", lineHeight: "20px", fontWeight: 700, color: "#fff", marginBottom: "8px" },
 	card: { borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)", padding: "16px" },
-	summary: { borderRadius: "4px" },
+	// Room for the focus ring, without moving the content
+	summary: { borderRadius: "4px", padding: "8px", margin: "-8px" },
 	date: { marginLeft: "8px", fontSize: "14px", color: "#8b929a" },
 	award: { display: "flex", alignItems: "center", gap: "12px" },
 	body: { flex: 1, minWidth: 0 },
@@ -35,7 +36,8 @@ const styles: Record<string, CSSProperties> = {
 	},
 };
 
-const Summary: VFC<{ progress: Progress; }> = ({ progress }) =>
+/** Opens the whole list. */
+const Summary: VFC<{ progress: Progress; onOpen: OpenAchievement; }> = ({ progress, onOpen }) =>
 {
 	const t = useTranslations();
 	const { award, total, earned, hardcore, casual, left, points } = progress;
@@ -48,7 +50,12 @@ const Summary: VFC<{ progress: Progress; }> = ({ progress }) =>
 		[t("progressLast"), progress.last],
 	];
 	return (
-		<Focusable {...focusable} style={styles.summary}>
+		<Focusable
+			data-achievement="summary"
+			style={styles.summary}
+			onActivate={({ currentTarget }) => onOpen(undefined, currentTarget)}
+			onOKActionDescription={t("progressViewAll")}
+		>
 			<div style={styles.award}>
 				<AwardIcon award={award?.kind} size={28} />
 				<div style={styles.body}>
@@ -139,7 +146,7 @@ const ProgressView = memo<{ progress: Progress; onOpen: OpenAchievement; }>(({ p
 		<Focusable ref={panel} style={styles.panel}>
 			<div style={styles.heading}>{t("achievements")}</div>
 			<div style={styles.card}>
-				<Summary progress={progress} />
+				<Summary progress={progress} onOpen={onOpen} />
 				<Badges id="recent" title={t("progressRecent")} row={progress.recent} onOpen={onOpen} />
 				<Badges id="rarest" title={t("progressRarest")} row={progress.rarest} onOpen={onOpen} />
 				<Badges id="retry" title={format(t("progressRetry"), progress.retry.total)} row={progress.retry} onOpen={onOpen} />
