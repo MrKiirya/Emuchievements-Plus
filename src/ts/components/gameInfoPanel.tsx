@@ -6,7 +6,7 @@ import { GameDetailsLoader } from "../GameDetailsLoader";
 import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
 import { hideShortcutNote } from "../shortcutNote";
 import { format, useTranslations } from "../useTranslations";
-import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
+import { focusable, PanelBoundary, RemoteImage, steadyScroll, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "16px", padding: "16px 24px 24px" },
@@ -126,7 +126,7 @@ const GameInfoView: VFC<{ info: GameInfo; details?: GameDetails; locale?: string
 	const stats = details && buildPlaytimeStats(details, locale);
 
 	return (
-		<Focusable ref={panel} style={styles.panel}>
+		<Focusable ref={panel} {...steadyScroll} style={styles.panel}>
 			<Focusable {...focusable} style={styles.summary}>
 				{info.boxArt && <RemoteImage key={info.boxArt} src={info.boxArt} style={styles.boxArt} />}
 				<div style={styles.body}>

@@ -8,7 +8,7 @@ import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { AchievementBadge, AwardIcon, AWARDS } from "./achievementBadge";
 import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
-import { focusable, PanelBoundary, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
+import { focusable, PanelBoundary, steadyScroll, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
 const PANEL = "activity";
 
@@ -179,7 +179,7 @@ const ActivityView = memo<{ activity: Activity; onOpen: OpenAchievement; }>(({ a
 	const panel = useRef<HTMLDivElement>(null);
 	const returnTo = useReturn(PANEL, panel);
 	return (
-		<Focusable ref={panel} style={styles.panel}>
+		<Focusable ref={panel} {...steadyScroll} style={styles.panel}>
 			{activity.next.length > 0 && <NextAchievements achievements={activity.next} onOpen={onOpen} />}
 			{activity.days.map((day) => <Day key={day.key} day={day} onOpen={onOpen} returnTo={returnTo} />)}
 		</Focusable>
