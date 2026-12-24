@@ -30,7 +30,7 @@ function page(achievements, { shown = true } = {})
 	doc.scroller = scroller;
 	const rows = achievements.map(({ title, badge }) =>
 	{
-		const row = { textContent: `[HARDCORE] ${title} (5) (10)`, focus() { doc.activeElement = row; } };
+		const row = { textContent: `[HARDCORE] ${title} (5) (10)`, focus() { doc.activeElement = row; }, getBoundingClientRect: () => ({ top: 0, bottom: ROW, left: 0 }) };
 		return { row, image: { src: `https://example.org/Badge/${badge}.png`, parentElement: scroller, closest: () => row } };
 	});
 	doc.querySelectorAll = () => doc.shown

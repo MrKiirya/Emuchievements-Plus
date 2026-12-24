@@ -28,9 +28,13 @@ export async function untilUserActs<T>(doc: Document, action: (interrupted: () =
 	}
 }
 
-/** Selects an element and keeps it selected until the page has settled. It is looked up again in case it was replaced. */
+/**
+ * Selects an element and keeps it selected until the page has settled. It is looked up again in case it was replaced.
+ * Steam may still be scrolling to what it had selected before, so the element is brought back into view once that ends.
+ */
 export async function holdFocus(doc: Document, find: () => HTMLElement | undefined, interrupted: () => boolean): Promise<void>
 {
+	let last: DOMRect | undefined;
 	for (let held = 0; held < HOLD_MS && !interrupted(); held += STEP_MS)
 	{
 		const element = find();
@@ -38,6 +42,13 @@ export async function holdFocus(doc: Document, find: () => HTMLElement | undefin
 		{
 			element.focus();
 		}
+		const rect = element?.getBoundingClientRect();
+		const still = rect && last && rect.top === last.top && rect.left === last.left;
+		if (element && rect && still && (rect.top < 0 || rect.bottom > (doc.defaultView?.innerHeight ?? Infinity)))
+		{
+			element.scrollIntoView({ block: "center" });
+		}
+		last = rect;
 		await wait(STEP_MS);
 	}
 }
