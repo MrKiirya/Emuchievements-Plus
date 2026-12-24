@@ -1,5 +1,6 @@
 /** Shared parts of the panels added to the game page tabs. */
 import { Component, CSSProperties, ReactNode, useEffect, useRef, useState, VFC } from "react";
+import { GameDataLoader } from "../GameDataLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 
 /** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
@@ -69,6 +70,27 @@ export function useCachedGame<T>(appId: number, state: EmuchievementsState, enab
 	}
 	// A refresh briefly removes the game from memory, so the previous data stays visible
 	return (game ?? (known ? lastGame.current : undefined)) as T | undefined;
+}
+
+/** Extra data of a game, undefined until it is loaded. */
+export function useGameData<T extends { fetchedAt: number; }>(loader: GameDataLoader<T>, gameId: number | undefined): T | undefined
+{
+	const [loaded, setLoaded] = useState<{ gameId: number; data: T; }>();
+	useEffect(() =>
+	{
+		if (gameId === undefined)
+		{
+			return;
+		}
+		let active = true;
+		void loader.load(gameId, (data) => active && setLoaded({ gameId, data }));
+		return () =>
+		{
+			active = false;
+		};
+	}, [loader, gameId]);
+	// The game can be matched again while the tab is open
+	return loaded?.gameId === gameId ? loaded?.data : undefined;
 }
 
 /** Contains any failure of a panel, so that Steam's own page keeps working. */

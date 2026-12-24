@@ -29,7 +29,7 @@ import { createGamePageTabsWrapper } from "./GamePageTabs";
 import { getTranslateFunc } from "./useTranslations";
 import { GameListComponent } from "./components/gameListComponent";
 import { GameDetailsLoader } from "./GameDetailsLoader";
-import { createGameDetailsSource } from "./deckyGameDetailsSource";
+import { createGameDataSource } from "./deckyGameDataSource";
 import { ActivityPanel } from "./components/activityPanel";
 import { GameInfoPanel } from "./components/gameInfoPanel";
 import { FetchedAchievements, StoreCategory } from "./AchievementsManager";
@@ -947,7 +947,7 @@ export default definePlugin(function ()
 		}
 	});
 
-	const gameDetailsLoader = new GameDetailsLoader(createGameDetailsSource(state.settings));
+	const gameDetailsLoader = new GameDetailsLoader(createGameDataSource(state.settings, "details"));
 	const wrapDetailsView = createGamePageTabsWrapper({
 		// Steam's id of the Activity tab
 		WhatsNew: (overview) => <ActivityPanel

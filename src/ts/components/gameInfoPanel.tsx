@@ -6,7 +6,7 @@ import { GameDetailsLoader } from "../GameDetailsLoader";
 import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
 import { hideShortcutNote } from "../shortcutNote";
 import { format, useTranslations } from "../useTranslations";
-import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame } from "./gamePagePanel";
+import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "16px", padding: "16px 24px 24px" },
@@ -153,32 +153,12 @@ const GameInfoView: VFC<{ info: GameInfo; details?: GameDetails; locale?: string
 	);
 };
 
-function useGameDetails(loader: GameDetailsLoader, gameId: number | undefined): GameDetails | undefined
-{
-	const [loaded, setLoaded] = useState<{ gameId: number; details: GameDetails; }>();
-	useEffect(() =>
-	{
-		if (gameId === undefined)
-		{
-			return;
-		}
-		let active = true;
-		void loader.load(gameId, (details) => active && setLoaded({ gameId, details }));
-		return () =>
-		{
-			active = false;
-		};
-	}, [loader, gameId]);
-	// The game can be matched again while the tab is open
-	return loaded?.gameId === gameId ? loaded?.details : undefined;
-}
-
 const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameDetailsLoader; }> = ({ appId, state, loader }) =>
 {
 	const enabled = state.settings.general.game_info !== false;
 	const shown = useCachedGame<GameInfoSource & { id: number; }>(appId, state, enabled);
 	const gameId = enabled ? shown?.id : undefined;
-	const details = useGameDetails(loader, gameId);
+	const details = useGameData(loader, gameId);
 	if (!enabled)
 	{
 		return null;
