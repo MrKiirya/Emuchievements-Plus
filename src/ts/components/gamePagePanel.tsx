@@ -97,7 +97,7 @@ export function useGameData<T extends { fetchedAt: number; }>(loader: GameDataLo
 }
 
 /** Contains any failure of a panel, so that Steam's own page keeps working. */
-export class PanelBoundary extends Component<{ onError(error: unknown): void; }, { failed: boolean; }>
+export class PanelBoundary extends Component<{ onError(error: unknown): void; fallback?: ReactNode; }, { failed: boolean; }>
 {
 	state = { failed: false };
 
@@ -113,6 +113,6 @@ export class PanelBoundary extends Component<{ onError(error: unknown): void; },
 
 	render(): ReactNode
 	{
-		return this.state.failed ? null : this.props.children;
+		return this.state.failed ? this.props.fallback ?? null : this.props.children;
 	}
 }

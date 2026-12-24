@@ -34,6 +34,7 @@ import { GameRecordsLoader } from "./GameRecordsLoader";
 import { createGameDataSource } from "./deckyGameDataSource";
 import { ActivityPanel } from "./components/activityPanel";
 import { GameInfoPanel } from "./components/gameInfoPanel";
+import { YourStuffPanel } from "./components/yourStuffPanel";
 import { FetchedAchievements, StoreCategory } from "./AchievementsManager";
 import { retroGameToSteamQueryData } from "./Mappers";
 declare global
@@ -970,6 +971,13 @@ export default definePlugin(function ()
 			/>
 			{steamContent}
 		</>,
+		YourStuff: (overview, steamContent) => <YourStuffPanel
+			key={overview.appid}
+			appId={overview.appid}
+			state={state}
+			steamContent={steamContent}
+			onError={(error: any) => flog("error", `Your Stuff panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
+		/>,
 		GameInfo: (overview, steamContent) => <>
 			<GameInfoPanel
 				key={overview.appid}
