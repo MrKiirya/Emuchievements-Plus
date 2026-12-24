@@ -96,3 +96,26 @@ test("puts records into the feed on their day", () =>
 		kind: "record", key: "record-7", title: "Level 1", description: "Finish fast", score: "2:06.20", rank: "1,234", time: "",
 	});
 });
+
+test("shows a short day in full and in order", () =>
+{
+	const { days: [day] } = build(game(...[40, 10, 30, 20].map((awarded, i) => achievement(`At ${i}`, awarded, `2024-12-01 0${i}:00:00`))));
+	assert.deepEqual(day.items.map((item) => item.title), ["At 3", "At 2", "At 1", "At 0"]);
+	assert.deepEqual(day.more, []);
+});
+
+test("starts a long day with its rarest achievements and all records", () =>
+{
+	const record = { id: 7, title: "Level 1", score: "2:06.20", updated: "2024-12-01T10:00:00+00:00" };
+	const { days: [day] } = build(game(
+		achievement("Common", 150, "2024-12-01 01:00:00"),
+		achievement("Rare", 5, "2024-12-01 02:00:00"),
+		achievement("Unknown", null, "2024-12-01 03:00:00"),
+		achievement("Same, few points", 20, "2024-12-01 04:00:00"),
+		achievement("Same, many points", 20, "2024-12-01 05:00:00", { points: 25 }),
+		achievement("Usual", 100, "2024-12-01 06:00:00"),
+	), "UTC", [record]);
+	assert.deepEqual(day.items.map((item) => item.title), ["Rare", "Same, many points", "Same, few points", "Level 1"]);
+	assert.deepEqual(day.more.map((item) => item.title), ["Usual", "Unknown", "Common"]);
+	assert.deepEqual([day.achievements, day.records], [6, 1]);
+});

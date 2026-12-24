@@ -1,4 +1,4 @@
-import { CSSProperties, memo, useCallback, useMemo, VFC } from "react";
+import React, { CSSProperties, memo, RefObject, useCallback, useEffect, useMemo, useRef, useState, VFC } from "react";
 import { Focusable, Navigation } from "@decky/ui";
 import { FaStopwatch } from "react-icons/fa";
 import { Activity, ActivityAchievement, ActivityDay, ActivityRecord, ActivitySource, buildActivity, EarnedAchievement } from "../activity";
@@ -6,6 +6,9 @@ import { GameRecordsLoader } from "../GameRecordsLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
+
+/** Number of badges that fit next to the label. */
+const MAX_SMALL_BADGES = 8;
 
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "24px", padding: "16px 24px 24px" },
@@ -22,6 +25,8 @@ const styles: Record<string, CSSProperties> = {
 	body: { flex: 1, minWidth: 0 },
 	title: { fontSize: "14px", lineHeight: "20px", color: "#fff", overflowWrap: "anywhere" },
 	text: { fontSize: "12px", lineHeight: "16px", color: "#8b929a", overflowWrap: "anywhere" },
+	badges: { display: "flex", gap: "6px" },
+	smallBadge: { width: "28px", height: "28px", borderRadius: "3px" },
 	side: { flexShrink: 0, textAlign: "right", fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
 	time: { fontSize: "14px", lineHeight: "20px", color: "#dcdedf" },
 };
@@ -62,12 +67,12 @@ const NextAchievements: VFC<{ achievements: ActivityAchievement[]; onOpen(): voi
 	);
 };
 
-const AchievementRow: VFC<{ item: EarnedAchievement; onOpen(): void; }> = ({ item, onOpen }) =>
+const AchievementRow: VFC<{ item: EarnedAchievement; onOpen(): void; rowRef?: RefObject<HTMLDivElement>; }> = ({ item, onOpen, rowRef }) =>
 {
 	const t = useTranslations();
 	const facts = useFacts();
 	return (
-		<Focusable style={styles.row} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
+		<Focusable ref={rowRef} style={styles.row} onActivate={onOpen} onOKActionDescription={t("activityOpenAchievements")}>
 			{item.badge && <RemoteImage src={item.badge} style={styles.badge} />}
 			<div style={styles.body}>
 				<div style={styles.title}>{item.title}</div>
@@ -100,6 +105,35 @@ const RecordRow: VFC<{ item: ActivityRecord; }> = ({ item }) =>
 	);
 };
 
+/** The achievements of a long day that are not among its rarest ones. */
+const MoreAchievements: VFC<{ achievements: EarnedAchievement[]; onOpen(): void; }> = ({ achievements, onOpen }) =>
+{
+	const t = useTranslations();
+	const [open, setOpen] = useState(false);
+	const firstRow = useRef<HTMLDivElement>(null);
+	useEffect(() =>
+	{
+		// The button moves below the new rows, so the first of them is selected
+		if (open)
+		{
+			firstRow.current?.focus();
+		}
+	}, [open]);
+	const label = open ? t("activityShowLess") : format(t("activityShowMore"), achievements.length);
+	return (
+		<>
+			{open && achievements.map((item, i) => <AchievementRow key={item.key} item={item} onOpen={onOpen} rowRef={i === 0 ? firstRow : undefined} />)}
+			<Focusable style={styles.row} onActivate={() => setOpen(!open)} onOKActionDescription={label}>
+				{!open && <div style={styles.badges}>
+					{achievements.slice(0, MAX_SMALL_BADGES).map((item) =>
+						item.badge && <RemoteImage key={item.key} src={item.badge} style={styles.smallBadge} />)}
+				</div>}
+				<div style={styles.title}>{label}</div>
+			</Focusable>
+		</>
+	);
+};
+
 const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
 {
 	const t = useTranslations();
@@ -118,6 +152,7 @@ const Day: VFC<{ day: ActivityDay; onOpen(): void; }> = ({ day, onOpen }) =>
 				{day.items.map((item) => item.kind === "record"
 					? <RecordRow key={item.key} item={item} />
 					: <AchievementRow key={item.key} item={item} onOpen={onOpen} />)}
+				{day.more.length > 0 && <MoreAchievements achievements={day.more} onOpen={onOpen} />}
 			</div>
 		</div>
 	);

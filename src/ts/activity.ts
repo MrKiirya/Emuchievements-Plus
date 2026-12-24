@@ -9,6 +9,11 @@ const BADGES = "https://media.retroachievements.org/Badge/";
 
 const MAX_NEXT = 3;
 
+/** A day with more achievements than this shows only its highlights at first. */
+const MAX_SHOWN = 4;
+
+const HIGHLIGHTS = 3;
+
 interface AchievementSource
 {
 	id?: number | null;
@@ -68,7 +73,10 @@ export interface ActivityDay
 	title: string;
 	achievements: number;
 	records: number;
+	/** Always visible: every record, and either all achievements or the rarest ones. */
 	items: ActivityItem[];
+	/** The other achievements of the day, newest first. */
+	more: EarnedAchievement[];
 }
 
 export interface Activity
@@ -103,6 +111,34 @@ function describe(achievement: AchievementSource, key: string, players: number |
 	};
 }
 
+interface Event<T extends ActivityItem = ActivityItem>
+{
+	at: number;
+	item: T;
+}
+
+interface EarnedEvent extends Event<EarnedAchievement>
+{
+	/** Infinity if unknown, so that it is not treated as rare. */
+	awarded: number;
+	points: number;
+}
+
+/** @param earned newest first, like the records */
+function splitDay(earned: EarnedEvent[], records: Event<ActivityRecord>[]): Pick<ActivityDay, "items" | "more">
+{
+	if (earned.length <= MAX_SHOWN)
+	{
+		const events: Event[] = [...earned, ...records];
+		return { items: events.sort((a, b) => b.at - a.at).map(({ item }) => item), more: [] };
+	}
+	const highlights = [...earned].sort((a, b) => a.awarded === b.awarded ? b.points - a.points : a.awarded - b.awarded).slice(0, HIGHLIGHTS);
+	return {
+		items: [...highlights, ...records].map(({ item }) => item),
+		more: earned.filter((event) => !highlights.includes(event)).map(({ item }) => item),
+	};
+}
+
 /**
  * Returns undefined when there is nothing to show.
  * @param timeZone defaults to the time zone of the device
@@ -116,7 +152,7 @@ export function buildActivity(
 {
 	const players = positive(game?.numDistinctPlayers);
 	const missing: Array<{ awarded: number; item: ActivityAchievement; }> = [];
-	const events: Array<{ at: number; item: ActivityItem; }> = [];
+	const events: Array<EarnedEvent | Event<ActivityRecord>> = [];
 	const timeFormat = new Intl.DateTimeFormat(supportedLocale(locale), { timeZone, hour: "numeric", minute: "2-digit" });
 
 	for (const [key, achievement] of Object.entries(game?.achievements ?? {}))
@@ -137,6 +173,8 @@ export function buildActivity(
 		{
 			events.push({
 				at,
+				awarded: positive(achievement.numAwarded) ?? Infinity,
+				points: positive(achievement.points) ?? 0,
 				item: {
 					kind: "achievement",
 					...describe(achievement, key, players, true, locale),
@@ -168,19 +206,27 @@ export function buildActivity(
 	}
 
 	const dayFormat = new Intl.DateTimeFormat(supportedLocale(locale), { timeZone, year: "numeric", month: "long", day: "numeric" });
-	const days: ActivityDay[] = [];
-	for (const { at, item } of events.sort((a, b) => b.at - a.at))
+	const byDay = new Map<string, { earned: EarnedEvent[]; records: Event<ActivityRecord>[]; }>();
+	for (const event of events.sort((a, b) => b.at - a.at))
 	{
-		const title = dayFormat.format(at);
-		let day = days[days.length - 1];
-		if (day?.title !== title)
+		const title = dayFormat.format(event.at);
+		const day = byDay.get(title) ?? { earned: [], records: [] };
+		byDay.set(title, day);
+		if ("awarded" in event)
 		{
-			day = { key: title, title, achievements: 0, records: 0, items: [] };
-			days.push(day);
+			day.earned.push(event);
+		} else
+		{
+			day.records.push(event);
 		}
-		day.items.push(item);
-		day[item.kind === "record" ? "records" : "achievements"]++;
 	}
+	const days = Array.from(byDay, ([title, day]): ActivityDay => ({
+		key: title,
+		title,
+		achievements: day.earned.length,
+		records: day.records.length,
+		...splitDay(day.earned, day.records),
+	}));
 
 	const next = missing.sort((a, b) => b.awarded - a.awarded).slice(0, MAX_NEXT).map(({ item }) => item);
 	return next.length > 0 || days.length > 0 ? { next, days } : undefined;

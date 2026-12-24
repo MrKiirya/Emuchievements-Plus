@@ -31,6 +31,8 @@
 	"activityRecord": "Record: %%",
 	"activityRecordCount": "Records: %%",
 	"activityRank": "Rank %%",
+	"activityShowMore": "Show %% More",
+	"activityShowLess": "Show Less",
 	"activityOpenAchievements": "View Achievements",
 	"settingsStoreCategory": "Add Store Category Icon",
 	"settingsDebugLogging": "Diagnostic Logging",
