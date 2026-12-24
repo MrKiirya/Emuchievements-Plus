@@ -53,18 +53,18 @@ jobs:
 
       - name: Package zip
         run: |
-          mkdir -p /tmp/EmuPkg/Emuchievements/dist
-          mkdir -p /tmp/EmuPkg/Emuchievements/backend
-          cp dist/index.js              /tmp/EmuPkg/Emuchievements/dist/index.js
-          cp src/py/main.py             /tmp/EmuPkg/Emuchievements/main.py
-          cp plugin.json                /tmp/EmuPkg/Emuchievements/plugin.json
-          cp package.json               /tmp/EmuPkg/Emuchievements/package.json
-          cp LICENSE                    /tmp/EmuPkg/Emuchievements/LICENSE
-          cp THIRD_PARTY_LICENSES.txt   /tmp/EmuPkg/Emuchievements/THIRD_PARTY_LICENSES.txt
-          cp backend/out/hash           /tmp/EmuPkg/Emuchievements/backend/hash
-          chmod +x /tmp/EmuPkg/Emuchievements/backend/hash
+          mkdir -p /tmp/EmuPkg/EmuchievementsPlus/dist
+          mkdir -p /tmp/EmuPkg/EmuchievementsPlus/backend
+          cp dist/index.js              /tmp/EmuPkg/EmuchievementsPlus/dist/index.js
+          cp src/py/main.py             /tmp/EmuPkg/EmuchievementsPlus/main.py
+          cp plugin.json                /tmp/EmuPkg/EmuchievementsPlus/plugin.json
+          cp package.json               /tmp/EmuPkg/EmuchievementsPlus/package.json
+          cp LICENSE                    /tmp/EmuPkg/EmuchievementsPlus/LICENSE
+          cp THIRD_PARTY_LICENSES.txt   /tmp/EmuPkg/EmuchievementsPlus/THIRD_PARTY_LICENSES.txt
+          cp backend/out/hash           /tmp/EmuPkg/EmuchievementsPlus/backend/hash
+          chmod +x /tmp/EmuPkg/EmuchievementsPlus/backend/hash
           cd /tmp/EmuPkg
-          zip -r "${{ github.workspace }}/Emuchievements.zip" Emuchievements/
+          zip -r "${{ github.workspace }}/EmuchievementsPlus.zip" EmuchievementsPlus/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -72,4 +72,4 @@ jobs:
           tag_name: ${{ inputs.version }}
           name: ${{ inputs.version }}
           body: ${{ inputs.release_notes }}
-          files: Emuchievements.zip
+          files: EmuchievementsPlus.zip
