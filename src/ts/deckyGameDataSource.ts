@@ -3,12 +3,13 @@ import { USER_AGENT } from "./AchievementsManager";
 import { GameDataSource } from "./GameDataLoader";
 import type { Settings } from "./settings";
 
-export function createGameDataSource(settings: Settings, kind: "details"): GameDataSource
+export function createGameDataSource(settings: Settings, kind: "details" | "records"): GameDataSource
 {
 	return {
 		read: (gameId) => call<[number], unknown>(`get_cached_game_${kind}`, gameId),
 		save: (gameId, data) => call<[number, unknown], boolean>(`save_cached_game_${kind}`, gameId, data),
 		canRequest: () => Boolean(settings.retroachievements.username && settings.retroachievements.api_key),
+		username: () => settings.retroachievements.username,
 		async request(endpoint, query)
 		{
 			const { username, api_key } = settings.retroachievements;
@@ -18,7 +19,7 @@ export function createGameDataSource(settings: Settings, kind: "details"): GameD
 			);
 			if (response.status !== 200)
 			{
-				throw new Error(`${endpoint} returned ${response.status}`);
+				throw Object.assign(new Error(`${endpoint} returned ${response.status}`), { status: response.status, body: await response.text() });
 			}
 			return JSON.parse(await response.text());
 		},

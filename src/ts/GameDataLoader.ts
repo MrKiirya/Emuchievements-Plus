@@ -8,7 +8,8 @@ export interface GameDataSource
 	save(gameId: number, data: unknown): Promise<unknown>;
 	/** False while logged out. */
 	canRequest(): boolean;
-	/** Resolves to the parsed response, rejects on any other status than 200. */
+	username(): string;
+	/** Resolves to the parsed response. Any other status than 200 rejects with `status` and `body` set. */
 	request(endpoint: string, query: string): Promise<unknown>;
 	warn(message: string): void;
 	now(): number;
