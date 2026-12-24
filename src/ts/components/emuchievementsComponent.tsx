@@ -28,7 +28,7 @@ export const SettingsButton: VFC = () =>
 			onClick={() =>
 			{
 				Navigation.CloseSideMenus();
-				Navigation.Navigate("/emuchievements/settings");
+				Navigation.Navigate("/emuchievements-plus/settings");
 			}}
 		>
 			<span style={buttonContentStyle}>
@@ -92,7 +92,7 @@ export const GamesButton: VFC = () =>
 			onClick={() =>
 			{
 				Navigation.CloseSideMenus();
-				Navigation.Navigate("/emuchievements/achievements");
+				Navigation.Navigate("/emuchievements-plus/achievements");
 			}}
 		>
 			<span style={buttonContentStyle}>

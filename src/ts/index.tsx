@@ -599,13 +599,13 @@ export default definePlugin(function ()
 
 	logger.debug(Achievements);
 
-	mountManager.addPageMount("/emuchievements/settings", () =>
+	mountManager.addPageMount("/emuchievements-plus/settings", () =>
 		<EmuchievementsStateContextProvider emuchievementsState={state}>
 			<SettingsComponent />
 		</EmuchievementsStateContextProvider>
 	);
 
-	mountManager.addPageMount("/emuchievements/achievements", () =>
+	mountManager.addPageMount("/emuchievements-plus/achievements", () =>
 		<EmuchievementsStateContextProvider emuchievementsState={state}>
 			<GameListComponent />
 		</EmuchievementsStateContextProvider>
@@ -1007,8 +1007,8 @@ export default definePlugin(function ()
 		icon: <FaClipboardCheck />,
 		onDismount()
 		{
-			routerHook.removeRoute("/emuchievements/settings");
-			routerHook.removeRoute("/emuchievements/achievements");
+			routerHook.removeRoute("/emuchievements-plus/settings");
+			routerHook.removeRoute("/emuchievements-plus/achievements");
 			unregister();
 		},
 	};
