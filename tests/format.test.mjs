@@ -1,0 +1,19 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+
+const require = createRequire(import.meta.url);
+const { formatPercent, formatPlaytime } = require("../build/test/format.js");
+
+test("formats playtime given in seconds", () =>
+{
+	assert.equal(formatPlaytime(20, "en"), "1 min");
+	assert.equal(formatPlaytime(19845, "en"), "5 hr 30 min");
+	assert.equal(formatPlaytime(null, "en"), undefined);
+});
+
+test("shows 100% only for everything", () =>
+{
+	assert.equal(formatPercent(1, "en"), "100%");
+	assert.equal(formatPercent(2999 / 3000, "en"), "99.9%");
+});
