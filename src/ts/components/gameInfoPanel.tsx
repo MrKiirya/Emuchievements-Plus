@@ -4,6 +4,7 @@ import { EmuchievementsState } from "../hooks/achievementsContext";
 import { buildPlaytimeStats, GameDetails, GameHash, PlaytimeStats, StatCell } from "../gameDetails";
 import { GameDetailsLoader } from "../GameDetailsLoader";
 import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
+import { hideShortcutNote } from "../shortcutNote";
 import { format, useTranslations } from "../useTranslations";
 
 /** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
@@ -130,10 +131,18 @@ const GameInfoView: VFC<{ info: GameInfo; details?: GameDetails; locale?: string
 		[t("gameInfoGenre"), info.genre],
 		[t("gameInfoReleased"), info.released],
 	];
+	const panel = useRef<HTMLDivElement>(null);
+	useEffect(() =>
+	{
+		const tab = panel.current?.closest("[role=tabpanel]");
+		// Missing in Decky's types
+		const steam = window.LocalizationManager as { LocalizeString?(token: string): unknown; } | undefined;
+		return tab ? hideShortcutNote(tab, steam?.LocalizeString?.("#AppDetails_Shortcut_Explanation")) : undefined;
+	}, []);
 	const stats = details && buildPlaytimeStats(details, locale);
 
 	return (
-		<Focusable style={styles.panel}>
+		<Focusable ref={panel} style={styles.panel}>
 			<Focusable {...focusable} style={styles.summary}>
 				{info.boxArt && <RemoteImage key={info.boxArt} src={info.boxArt} style={styles.boxArt} />}
 				<div style={styles.body}>
