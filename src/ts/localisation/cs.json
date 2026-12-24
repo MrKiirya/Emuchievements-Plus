@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Nastavení Emuchievements",
+	"settingsTitle": "Nastavení Emuchievements Plus",
 	"settingsGeneral": "Obecné",
 	"settingsGamePage": "Zobrazit na stránce hry",
 	"settingsStoreCategory": "Přidat ikonu kategorie obchodu",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Úspěšně přihlášeno",
 	"loginFailed": "Příhlášení selhalo",
 	"settingsReset": "Nastavení JSON schéma se změnilo, resetuje JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Nastavení",
 	"achievements": "Herní úspěchy",
 	"games": "Games",

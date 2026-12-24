@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements 设置",
+	"settingsTitle": "Emuchievements Plus 设置",
 	"settingsGeneral": "A. 概况",
 	"settingsGamePage": "在游戏页面显示",
 	"settingsStoreCategory": "添加商店类别图标",
@@ -16,7 +16,7 @@
 	"loginSuccess": "登录成功",
 	"loginFailed": "登录失败",
 	"settingsReset": "设置 JSON schema 已更改，正在重置 JSON",
-	"title": "传教士会",
+	"title": "Emuchievements Plus",
 	"settings": "设置",
 	"achievements": "1. 成就",
 	"games": "Games",

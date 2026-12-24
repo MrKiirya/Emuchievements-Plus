@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements Einstellungen",
+	"settingsTitle": "Emuchievements Plus Einstellungen",
 	"settingsGeneral": "Allgemein",
 	"settingsGamePage": "In Spielseite anzeigen",
 	"settingsStoreCategory": "Store-Kategorie-Icon hinzufügen",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Anmeldung erfolgreich",
 	"loginFailed": "Anmeldung fehlgeschlagen",
 	"settingsReset": "Einstellungen JSON-Schema geändert, JSON wird zurückgesetzt",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Einstellungen",
 	"achievements": "Errungenschaften",
 	"games": "Games",

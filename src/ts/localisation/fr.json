@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Paramètres Emuchievements",
+	"settingsTitle": "Paramètres Emuchievements Plus",
 	"settingsGeneral": "Général",
 	"settingsGamePage": "Afficher dans la page du jeu",
 	"settingsStoreCategory": "Ajouter une icône de catégorie de magasin",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Connection Réussie",
 	"loginFailed": "Connexion Echouée",
 	"settingsReset": "Les paramètres du schéma JSON ont changé, réinitialisation du JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Paramètres",
 	"achievements": "Succès",
 	"games": "Games",

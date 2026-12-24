@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Ajustes de Emuchievements",
+	"settingsTitle": "Ajustes de Emuchievements Plus",
 	"settingsGeneral": "Ajustes generales",
 	"settingsGamePage": "Mostrar en la página del juego",
 	"settingsStoreCategory": "Añadir icono de categoría de tienda",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Sesión iniciada correctamente",
 	"loginFailed": "Error al iniciar sesión",
 	"settingsReset": "La configuración del esquema JSON ha cambiado, reiniciando JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Ajustes",
 	"achievements": "Logros",
 	"games": "Games",

@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Indstillinger For Emuchievements",
+	"settingsTitle": "Indstillinger For Emuchievements Plus",
 	"settingsGeneral": "Generelt",
 	"settingsGamePage": "Vis på spilside",
 	"settingsStoreCategory": "Tilføj Butiks Kategori Ikon",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Login Gennemført",
 	"loginFailed": "Login Mislykkedes",
 	"settingsReset": "Opsætning JSON skema har ændret, nulstille JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Indstillinger",
 	"achievements": "Bedrifter",
 	"games": "Games",

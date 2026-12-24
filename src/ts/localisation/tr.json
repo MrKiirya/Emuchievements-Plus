@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements Ayarları",
+	"settingsTitle": "Emuchievements Plus Ayarları",
 	"settingsGeneral": "Genel",
 	"settingsGamePage": "Oyun Sayfasında Göster",
 	"settingsStoreCategory": "Mağaza Kategorisi Simgesi Ekle",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Oturum Açma Başarılı",
 	"loginFailed": "Oturum Açma Başarısız",
 	"settingsReset": "Ayarlar JSON şeması değişti, JSON sıfırlanıyor",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Ayarlar",
 	"achievements": "Başarımlar",
 	"games": "Games",

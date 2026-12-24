@@ -1,5 +1,5 @@
 {
-	"settingsTitle": "Emuchievements Innstillinger",
+	"settingsTitle": "Emuchievements Plus Innstillinger",
 	"settingsGeneral": "Generelt",
 	"settingsGamePage": "Vis på side rundt spill",
 	"settingsStoreCategory": "Legg til butikkkategorikon",
@@ -16,7 +16,7 @@
 	"loginSuccess": "Innlogging vellykket",
 	"loginFailed": "Innloggingen mislyktes",
 	"settingsReset": "Settings JSON skjema har endret, tilbakestiller JSON",
-	"title": "Emuchievements",
+	"title": "Emuchievements Plus",
 	"settings": "Innstillinger",
 	"achievements": "Prestasjoner",
 	"games": "Games",
