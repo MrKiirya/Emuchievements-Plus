@@ -1,4 +1,4 @@
-import React, { Component, CSSProperties, ReactNode, useEffect, useRef, useState, VFC } from "react";
+import React, { CSSProperties, useEffect, useRef, useState, VFC } from "react";
 import { DialogButton, Focusable } from "@decky/ui";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { buildPlaytimeStats, GameDetails, GameHash, PlaytimeStats, StatCell } from "../gameDetails";
@@ -6,12 +6,7 @@ import { GameDetailsLoader } from "../GameDetailsLoader";
 import { buildGameInfo, GameInfo, GameInfoSource } from "../gameInfo";
 import { hideShortcutNote } from "../shortcutNote";
 import { format, useTranslations } from "../useTranslations";
-
-/** Lets a block be reached with the gamepad, so that the page scrolls to it. Missing in Decky's types. */
-const focusable = { focusable: true } as Record<string, unknown>;
-
-/** A failed load sends no update, so it is retried a limited number of times. */
-const RETRY_DELAYS_MS = [5_000, 20_000, 60_000];
+import { focusable, PanelBoundary, RemoteImage, steamLocale, useCachedGame } from "./gamePagePanel";
 
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "16px", padding: "16px 24px 24px" },
@@ -34,17 +29,6 @@ const styles: Record<string, CSSProperties> = {
 	screenshots: { display: "flex", gap: "16px" },
 	screenshotFrame: { flex: "0 1 50%", minWidth: 0, borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
 	screenshot: { display: "block", width: "100%", height: "220px", objectFit: "contain" },
-};
-
-/** Images come from the network. One that fails to load is omitted. */
-const RemoteImage: VFC<{ src: string; style: CSSProperties; onFailed?: () => void; }> = ({ src, style, onFailed }) =>
-{
-	const [failed, setFailed] = useState(false);
-	return failed ? null : <img src={src} alt="" style={style} onError={() =>
-	{
-		setFailed(true);
-		onFailed?.();
-	}} />;
 };
 
 const Screenshot: VFC<{ src: string; }> = ({ src }) =>
@@ -191,45 +175,8 @@ function useGameDetails(loader: GameDetailsLoader, gameId: number | undefined): 
 
 const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameDetailsLoader; }> = ({ appId, state, loader }) =>
 {
-	const [, setRevision] = useState(0);
-	const [attempt, setAttempt] = useState(0);
-	const lastGame = useRef<GameInfoSource & { id: number; }>();
-	const manager = state.managers.achievementManager;
 	const enabled = state.settings.general.game_info !== false;
-
-	useEffect(() =>
-	{
-		const onUpdate = () => setRevision((revision) => revision + 1);
-		state.eventBus.addEventListener("update", onUpdate);
-		// Handles an update sent between the first render and this subscription
-		onUpdate();
-		return () => state.eventBus.removeEventListener("update", onUpdate);
-	}, [state]);
-
-	const game = manager.getCachedAchievements(appId)?.retro?.game;
-	const known = manager.isReady(appId);
-	useEffect(() =>
-	{
-		// Only games already matched to RetroAchievements: other shortcuts must not be hashed from here
-		if (!enabled || !known || game)
-		{
-			setAttempt(0);
-			return;
-		}
-		manager.fetchAchievements(appId);
-		if (attempt < RETRY_DELAYS_MS.length)
-		{
-			const timer = setTimeout(() => setAttempt(attempt + 1), RETRY_DELAYS_MS[attempt]);
-			return () => clearTimeout(timer);
-		}
-		return;
-	}, [enabled, known, !game, appId, attempt]);
-
-	if (game)
-	{
-		lastGame.current = game;
-	}
-	const shown = game ?? (known ? lastGame.current : undefined);
+	const shown = useCachedGame<GameInfoSource & { id: number; }>(appId, state, enabled);
 	const gameId = enabled ? shown?.id : undefined;
 	const details = useGameDetails(loader, gameId);
 	if (!enabled)
@@ -237,37 +184,13 @@ const GameInfoContent: VFC<{ appId: number; state: EmuchievementsState; loader: 
 		return null;
 	}
 
-	const locale: string | undefined = window.LocalizationManager?.m_rgLocalesToUse?.[0];
-	// A refresh briefly removes the game from memory, so the previous data stays visible
+	const locale = steamLocale();
 	const info = buildGameInfo(shown, locale);
 	return info ? <GameInfoView info={info} details={details} locale={locale} /> : null;
 };
 
-interface GameInfoPanelProps
-{
-	appId: number;
-	state: EmuchievementsState;
-	loader: GameDetailsLoader;
-	onError(error: unknown): void;
-}
-
-/** Contains any failure of the panel, so that Steam's own page keeps working. */
-export class GameInfoPanel extends Component<GameInfoPanelProps, { failed: boolean; }>
-{
-	state = { failed: false };
-
-	static getDerivedStateFromError()
-	{
-		return { failed: true };
-	}
-
-	componentDidCatch(error: unknown)
-	{
-		this.props.onError(error);
-	}
-
-	render(): ReactNode
-	{
-		return this.state.failed ? null : <GameInfoContent appId={this.props.appId} state={this.props.state} loader={this.props.loader} />;
-	}
-}
+export const GameInfoPanel: VFC<{ appId: number; state: EmuchievementsState; loader: GameDetailsLoader; onError(error: unknown): void; }> = ({ onError, ...props }) => (
+	<PanelBoundary onError={onError}>
+		<GameInfoContent {...props} />
+	</PanelBoundary>
+);
