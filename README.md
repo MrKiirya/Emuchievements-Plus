@@ -9,7 +9,7 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 | Game Info | Steam's note about non-Steam games | about the game: box art, platform, developer, publisher, genre, release date, achievements, points and players, playtime stats, screenshots, supported hashes | done |
 | Your Stuff | achievements | your progress: award, points, achievements by mode, and how you compare with other players | done |
 | Activity | empty | your history: three suggested achievements, then achievements and leaderboard records by date | done |
-| Community | empty | other players: high scores, latest masteries, leaderboards, comments | planned |
+| Community | empty | other players: comments, then latest masters and leaderboards | comments done, the rest planned |
 
 - All data comes from RetroAchievements, and data it does not provide is omitted.
 - Achievements keep working as in the original.
@@ -38,6 +38,15 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 - The distribution shows the number of players by achievements earned, in gold for hardcore and in blue for casual. A line marks your position. RetroAchievements counts the modes separately, so a player who used both is in both. It is left out when the game has few players.
 - The rest comes from data that is already cached. "Beaten" is reported by RetroAchievements, and a game cached by an older version shows it after its next update.
 - It can be turned off in **Settings → General → Show in Your Stuff Tab**, which brings Steam's block back.
+
+### Community
+
+- Comments come from the RetroAchievements page of the game, the newest first. They are read-only, because the API cannot post comments.
+- They are requested when the tab is opened, at most once an hour. **Refresh** loads them at once and is then unavailable for 30 seconds. If that fails, the stored comments stay.
+- The newest hundred are stored. Older ones are loaded in the tab, a hundred per request.
+- A long comment opens in place, in parts that can be selected one after another. Comments are shown as plain text, so links do not open.
+- It can be turned off in **Settings → General → Show in Community Tab**.
+- Tested on a Steam Deck with SteamOS 3.9 and Decky 4.0, moving through the comments with the gamepad.
 
 [FORK.md](FORK.md) lists the differences from the original and what the fork is based on.
 
