@@ -3,7 +3,7 @@ import { USER_AGENT } from "./AchievementsManager";
 import { GameDataSource } from "./GameDataLoader";
 import type { Settings } from "./settings";
 
-export function createGameDataSource(settings: Settings, kind: "details" | "records"): GameDataSource
+export function createGameDataSource(settings: Settings, kind: "details" | "records" | "comments"): GameDataSource
 {
 	return {
 		read: (gameId) => call<[number], unknown>(`get_cached_game_${kind}`, gameId),
