@@ -1,0 +1,66 @@
+name: Steam client check
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+  # Only for changes to the check itself: a client update is unrelated to other pull requests
+  pull_request:
+    paths:
+      - '.github/workflows/steam-canary.yml'
+      - 'scripts/steam-canary/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: steam-canary-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      results: ${{ steps.check.outputs.results }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Check the stable and beta clients
+        id: check
+        run: node scripts/steam-canary/check.mjs
+
+  issue:
+    needs: check
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.check.outputs.results != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Update the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RESULTS: ${{ needs.check.outputs.results }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/steam-canary/issue.mjs

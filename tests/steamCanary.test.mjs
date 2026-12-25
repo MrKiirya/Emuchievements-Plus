@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { parseManifest, verifyArchive } from "../scripts/steam-canary/archive.mjs";
+import { syncIssue, TITLE } from "../scripts/steam-canary/issue.mjs";
 import { FEATURES, MARKERS } from "../scripts/steam-canary/markers.mjs";
 import { createReport, hasProblem } from "../scripts/steam-canary/report.mjs";
 import { findMissing } from "../scripts/steam-canary/scan.mjs";
@@ -161,4 +162,49 @@ test("the report names the client, the feature and the missing part", () =>
 	assert.match(report, /### beta, client 1700000001\n\nMissing parts by affected feature:\n\n- Community: tab `Community`\n/);
 	assert.match(report, /Missing optional parts.*\n\n- Achievements of non-Steam games.*m_setSectionsMemo/);
 	assert.match(report, /Could not be checked: HTTP 503/);
+});
+
+const RUN_URL = "https://example.com/run";
+
+/** Runs `syncIssue` against a repository with the given open issues and returns the changes it makes. */
+async function sync(results, issues = [])
+{
+	const changes = [];
+	const outcome = await syncIssue(async (method, path, body) =>
+	{
+		if (method === "GET")
+		{
+			return issues;
+		}
+		changes.push({ method, path, body });
+		return {};
+	}, results, RUN_URL);
+	return { outcome, changes };
+}
+
+test("opens one issue and then updates it", async () =>
+{
+	const created = await sync([OK, BROKEN], [{ number: 3, title: "Another issue" }]);
+	assert.equal(created.outcome, "created");
+	assert.deepEqual(created.changes.map(({ method, path }) => `${method} ${path}`), ["POST /issues"]);
+	assert.equal(created.changes[0].body.title, TITLE);
+	assert.match(created.changes[0].body.body, /Community: tab `Community`/);
+
+	const updated = await sync([FAILED, BROKEN], [{ number: 7, title: TITLE }]);
+	assert.equal(updated.outcome, "updated");
+	assert.deepEqual(updated.changes.map(({ method, path }) => `${method} ${path}`), ["PATCH /issues/7"]);
+});
+
+test("closes the issue when all parts are found again", async () =>
+{
+	const { outcome, changes } = await sync([OK, { ...OK, channel: "beta" }], [{ number: 7, title: TITLE }]);
+	assert.equal(outcome, "closed");
+	assert.deepEqual(changes.map(({ method, path }) => `${method} ${path}`), ["POST /issues/7/comments", "PATCH /issues/7"]);
+	assert.equal(changes[1].body.state, "closed");
+});
+
+test("changes nothing when there is no problem or a client could not be checked", async () =>
+{
+	assert.deepEqual(await sync([OK]), { outcome: "unchanged", changes: [] });
+	assert.deepEqual(await sync([OK, FAILED], [{ number: 7, title: TITLE }]), { outcome: "unchanged", changes: [] });
 });
