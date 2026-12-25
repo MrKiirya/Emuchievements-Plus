@@ -3,10 +3,12 @@ import { DialogButton, Focusable } from "@decky/ui";
 import { foldText, GameComment, GameComments, refreshComments } from "../comments";
 import { formatAgo, formatNumber, supportedLocale } from "../format";
 import { GameCommentsLoader } from "../GameCommentsLoader";
+import { GamePlayersLoader } from "../GamePlayersLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { focusable, PanelBoundary, steadyScroll, steamLocale, useCachedGame, useRefreshableGameData } from "./gamePagePanel";
 import { PlayerAvatar } from "./playerAvatar";
+import { PlayersBlock } from "./playersBlock";
 
 /** Number of comments added at a time. */
 const STEP = 20;
@@ -157,12 +159,6 @@ const Comments = memo<{ gameId: number; stored: GameComments; loader: GameCommen
 const RefreshBar: VFC<{ fetchedAt?: number; loading: boolean; failed: boolean; canRefresh: boolean; refresh(): void; locale?: string; }> = ({ fetchedAt, loading, failed, canRefresh, refresh, locale }) =>
 {
 	const t = useTranslations();
-	const [, setMinutes] = useState(0);
-	useEffect(() =>
-	{
-		const timer = setInterval(() => setMinutes((minutes) => minutes + 1), 60_000);
-		return () => clearInterval(timer);
-	}, []);
 	return (
 		<div style={styles.header}>
 			<div style={styles.note}>
@@ -179,22 +175,49 @@ const RefreshBar: VFC<{ fetchedAt?: number; loading: boolean; failed: boolean; c
 	);
 };
 
-const CommunityContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameCommentsLoader; }> = ({ appId, state, loader }) =>
+export interface CommunityLoaders
+{
+	comments: GameCommentsLoader;
+	players: GamePlayersLoader;
+}
+
+const CommunityContent: VFC<{ appId: number; state: EmuchievementsState; loaders: CommunityLoaders; onError(error: unknown): void; }> = ({ appId, state, loaders, onError }) =>
 {
 	const enabled = state.settings.general.community !== false;
 	const gameId = useCachedGame<{ id: number; }>(appId, state, enabled)?.id;
-	const { data, ...refreshing } = useRefreshableGameData(loader, enabled ? gameId : undefined);
+	const comments = useRefreshableGameData(loaders.comments, enabled ? gameId : undefined);
+	const players = useRefreshableGameData(loaders.players, enabled ? gameId : undefined);
+	const both = [comments, players];
+	const canRefresh = both.every((kind) => kind.canRefresh);
+	const times = both.flatMap(({ data }) => data?.fetchedAt ?? []);
 	const locale = steamLocale();
+	const [, setMinutes] = useState(0);
+	useEffect(() =>
+	{
+		// Keeps the displayed age up to date while the tab is open
+		const timer = setInterval(() => setMinutes((minutes) => minutes + 1), 60_000);
+		return () => clearInterval(timer);
+	}, []);
 	return enabled && gameId !== undefined ? (
 		<Focusable {...steadyScroll} style={styles.panel}>
-			<RefreshBar {...refreshing} fetchedAt={data?.fetchedAt} locale={locale} />
-			{data && <Comments key={gameId} gameId={gameId} stored={data} loader={loader} locale={locale} />}
+			<RefreshBar
+				fetchedAt={times.length > 0 ? Math.min(...times) : undefined}
+				loading={both.some(({ loading }) => loading)}
+				failed={both.some(({ failed }) => failed)}
+				canRefresh={canRefresh}
+				refresh={() => canRefresh && both.forEach(({ refresh }) => refresh())}
+				locale={locale}
+			/>
+			<PanelBoundary onError={onError}>
+				<PlayersBlock data={players.data} loading={players.loading} locale={locale} />
+			</PanelBoundary>
+			{comments.data && <Comments key={gameId} gameId={gameId} stored={comments.data} loader={loaders.comments} locale={locale} />}
 		</Focusable>
 	) : null;
 };
 
-export const CommunityPanel: VFC<{ appId: number; state: EmuchievementsState; loader: GameCommentsLoader; onError(error: unknown): void; }> = ({ onError, ...props }) => (
-	<PanelBoundary onError={onError}>
+export const CommunityPanel: VFC<{ appId: number; state: EmuchievementsState; loaders: CommunityLoaders; onError(error: unknown): void; }> = (props) => (
+	<PanelBoundary onError={props.onError}>
 		<CommunityContent {...props} />
 	</PanelBoundary>
 );

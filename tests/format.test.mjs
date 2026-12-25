@@ -26,5 +26,8 @@ test("tells how long ago something was", () =>
 	assert.equal(formatAgo(MINUTE, "en"), "1 minute ago");
 	assert.equal(formatAgo(119 * MINUTE, "en"), "1 hour ago");
 	assert.equal(formatAgo(49 * 60 * MINUTE, "en"), "2 days ago");
+	assert.equal(formatAgo(29 * 24 * 60 * MINUTE, "en"), "29 days ago");
+	assert.equal(formatAgo(364 * 24 * 60 * MINUTE, "en"), "12 months ago");
+	assert.equal(formatAgo(800 * 24 * 60 * MINUTE, "en"), "2 years ago");
 	assert.equal(formatAgo(5 * MINUTE, "xx-unknown"), "5 minutes ago");
 });

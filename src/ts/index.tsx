@@ -32,6 +32,7 @@ import { GameListComponent } from "./components/gameListComponent";
 import { GameDetailsLoader } from "./GameDetailsLoader";
 import { GameRecordsLoader } from "./GameRecordsLoader";
 import { GameCommentsLoader } from "./GameCommentsLoader";
+import { GamePlayersLoader } from "./GamePlayersLoader";
 import { createGameDataSource } from "./deckyGameDataSource";
 import { ActivityPanel } from "./components/activityPanel";
 import { CommunityPanel } from "./components/communityPanel";
@@ -961,7 +962,10 @@ export default definePlugin(function ()
 	});
 
 	const gameDetailsLoader = new GameDetailsLoader(createGameDataSource(state.settings, "details"));
-	const gameCommentsLoader = new GameCommentsLoader(createGameDataSource(state.settings, "comments"));
+	const communityLoaders = {
+		comments: new GameCommentsLoader(createGameDataSource(state.settings, "comments")),
+		players: new GamePlayersLoader(createGameDataSource(state.settings, "players")),
+	};
 	const wrapDetailsView = createGamePageTabsWrapper({
 		// Steam's id of the Activity tab
 		WhatsNew: (overview, steamContent) => <>
@@ -988,7 +992,7 @@ export default definePlugin(function ()
 				key={overview.appid}
 				appId={overview.appid}
 				state={state}
-				loader={gameCommentsLoader}
+				loaders={communityLoaders}
 				onError={(error: any) => flog("error", `Community panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
 			/>
 			{steamContent}
