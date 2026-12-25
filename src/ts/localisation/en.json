@@ -67,6 +67,8 @@
 	"communityReadMore": "Read More",
 	"communityShowMore": "Show More",
 	"communityLoadFailed": "Could not load",
+	"communityUpdated": "Updated: %%",
+	"communityRefreshFailed": "Could not refresh",
 	"settingsStoreCategory": "Add Store Category Icon",
 	"settingsDebugLogging": "Diagnostic Logging",
 	"settingsDebugLoggingDescription": "Write detailed Steam UI hook and query diagnostics to the Decky plugin log for troubleshooting.",

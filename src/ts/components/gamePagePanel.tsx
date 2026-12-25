@@ -102,6 +102,78 @@ export function useGameData<T extends { fetchedAt: number; }>(loader: GameDataLo
 	return loaded?.gameId === gameId ? loaded?.data : undefined;
 }
 
+export interface RefreshableData<T>
+{
+	data?: T;
+	loading: boolean;
+	/** The data is missing or old because the last request failed. */
+	failed: boolean;
+	/** False during a request and shortly after it. */
+	canRefresh: boolean;
+	refresh(): void;
+}
+
+/** Like `useGameData`, for a panel that lets the user load its data again. */
+export function useRefreshableGameData<T extends { fetchedAt: number; }>(loader: GameDataLoader<T>, gameId: number | undefined): RefreshableData<T>
+{
+	const [loaded, setLoaded] = useState<{ gameId: number; data: T; }>();
+	const [result, setResult] = useState<{ gameId: number; upToDate: boolean; }>();
+	const [refreshes, setRefreshes] = useState(0);
+	const [, setPausesOver] = useState(0);
+
+	useEffect(() =>
+	{
+		if (gameId === undefined)
+		{
+			return;
+		}
+		let active = true;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		setResult(undefined);
+		void loader.load(gameId, (data) => active && setLoaded({ gameId, data })).then((upToDate) =>
+		{
+			if (active)
+			{
+				setResult({ gameId, upToDate });
+				const waitForPause = () =>
+				{
+					const pause = loader.refreshPause(gameId);
+					if (pause > 0)
+					{
+						// Checked again afterwards, because the clock can be set back meanwhile
+						timer = setTimeout(waitForPause, pause + 100);
+						return;
+					}
+					setPausesOver((count) => count + 1);
+				};
+				waitForPause();
+			}
+		});
+		return () =>
+		{
+			active = false;
+			clearTimeout(timer);
+		};
+	}, [loader, gameId, refreshes]);
+
+	const finished = result !== undefined && result.gameId === gameId;
+	const canRefresh = finished && gameId !== undefined && loader.refreshPause(gameId) === 0;
+	return {
+		data: loaded?.gameId === gameId ? loaded?.data : undefined,
+		loading: !finished,
+		failed: finished && !result?.upToDate,
+		canRefresh,
+		refresh()
+		{
+			if (canRefresh && gameId !== undefined)
+			{
+				loader.expire(gameId);
+				setRefreshes(refreshes + 1);
+			}
+		},
+	};
+}
+
 /** Contains any failure of a panel, so that Steam's own page keeps working. */
 export class PanelBoundary extends Component<{ onError(error: unknown): void; fallback?: ReactNode; }, { failed: boolean; }>
 {
