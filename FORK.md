@@ -16,6 +16,7 @@ Modified by MrKiirya since December 2026.
 | Release date is no longer lost when a RetroAchievements response is read | `src/ts/Mappers.ts` | not proposed yet |
 | Unit tests (`pnpm test`) | `tests/`, `tsconfig.test.json` | not proposed yet |
 | Separate name, plugin folder, page routes and user agent | `plugin.json`, `package.json`, `main.py`, `src/py/main.py`, `src/ts/AchievementsManager.ts`, `src/ts/index.tsx`, `src/ts/components/emuchievementsComponent.tsx`, localisation titles, CI packaging | fork only |
+| Releases take their version from `package.json` | `.github/workflows/release.yml` | fork only |
 | The old settings file is not migrated, because it belongs to the original | `main.py`, `src/py/main.py` | fork only |
 
 ## Branches

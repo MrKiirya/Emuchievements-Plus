@@ -3,12 +3,8 @@ name: Build and Release
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Release version (e.g. v2.0.8)'
-        required: true
-        type: string
       release_notes:
-        description: 'Release notes (Markdown)'
+        description: 'Release notes (Markdown). If empty, they are generated from the merged pull requests'
         required: false
         default: ''
         type: string
@@ -24,6 +20,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+
+      - name: Read the version
+        id: version
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases are made from main"
+            exit 1
+          fi
+          tag="v$(jq -er .version package.json)"
+          existing="$(git ls-remote --tags origin "refs/tags/$tag")"
+          if [ -n "$existing" ]; then
+            echo "::error::$tag is already released, raise the version in package.json"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -72,7 +83,10 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.version }}
-          name: ${{ inputs.version }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.version.outputs.tag }}
           body: ${{ inputs.release_notes }}
+          generate_release_notes: ${{ inputs.release_notes == '' }}
           files: EmuchievementsPlus.zip
+          fail_on_unmatched_files: true
