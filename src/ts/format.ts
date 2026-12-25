@@ -5,6 +5,12 @@ export function text(value: unknown): string | undefined
 	return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 }
 
+/** An unpaired surrogate cannot be used in a URL: `encodeURIComponent` throws. */
+export function wellFormed(value: string | undefined): string | undefined
+{
+	return value?.replace(/[\ud800-\udfff]/gu, "\ufffd");
+}
+
 export function positive(value: unknown): number | undefined
 {
 	const number = typeof value === "string" ? Number(value) : value;
