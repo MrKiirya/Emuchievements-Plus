@@ -677,6 +677,12 @@ class Plugin:
 	async def save_cached_game_records(self, game_id: int, records: dict) -> bool:
 		return _save_game_extra(game_id, "records", records)
 
+	async def get_cached_game_comments(self, game_id: int) -> Optional[dict]:
+		return _read_game_extra(game_id, "comments")
+
+	async def save_cached_game_comments(self, game_id: int, comments: dict) -> bool:
+		return _save_game_extra(game_id, "comments", comments)
+
 	async def delete_cached_game(self, game_id: int) -> bool:
 		try:
 			gid = int(game_id)
@@ -686,7 +692,7 @@ class Plugin:
 			if os.path.isfile(game_path):
 				os.remove(game_path)
 				logger.debug(f"Deleted cached game {gid}")
-			for kind in ("details", "records"):
+			for kind in ("details", "records", "comments"):
 				extra_path = os.path.join(_get_cache_dir(), GAMES_DIR_NAME, f"{gid}.{kind}.json")
 				if os.path.isfile(extra_path):
 					os.remove(extra_path)
