@@ -7,7 +7,7 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 | Tab of the game page | Emuchievements | Emuchievements Plus | Status |
 |---|---|---|---|
 | Game Info | Steam's note about non-Steam games | about the game: box art, platform, developer, publisher, genre, release date, achievements, points and players, playtime stats, screenshots, supported hashes | done |
-| Your Stuff | achievements | your progress: award, points, and achievements by mode | done |
+| Your Stuff | achievements | your progress: award, points, achievements by mode, and how you compare with other players | done |
 | Activity | empty | your history: three suggested achievements, then achievements and leaderboard records by date | done |
 | Community | empty | other players: high scores, latest masteries, leaderboards, comments | planned |
 
@@ -16,7 +16,7 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 
 ### Game Info
 
-- It uses the game data the plugin already downloads for achievements. Playtime stats and hashes take three more requests, made only when the tab is opened and cached for a week.
+- It uses the game data the plugin already downloads for achievements. Playtime stats, hashes and the distribution in Your Stuff take four more requests, made only when one of the two tabs is opened and cached for a week.
 - Games that are not matched to RetroAchievements, or have no achievements there, keep Steam's own tab.
 - It can be turned off in **Settings → General → Show in Game Info Tab**.
 - Tested on a Steam Deck with SteamOS 3.9 and Decky 4.0.
@@ -35,7 +35,8 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 
 - It replaces Steam's achievements block. Media and notes stay as they are.
 - A gold frame means hardcore, a blue one casual. Achievements earned in casual only are listed to be repeated in hardcore, because "Mastered" needs all of them.
-- All data is already cached. "Beaten" is reported by RetroAchievements, and a game cached by an older version shows it after its next update.
+- The distribution shows the number of players by achievements earned, in gold for hardcore and in blue for casual. A line marks your position. RetroAchievements counts the modes separately, so a player who used both is in both. It is left out when the game has few players.
+- The rest comes from data that is already cached. "Beaten" is reported by RetroAchievements, and a game cached by an older version shows it after its next update.
 - It can be turned off in **Settings → General → Show in Your Stuff Tab**, which brings Steam's block back.
 
 [FORK.md](FORK.md) lists the differences from the original and what the fork is based on.
