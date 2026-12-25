@@ -5,5 +5,5 @@
     "outDir": "build/test"
   },
   "include": ["src/ts/SteamTypes.d.ts"],
-  "files": ["src/ts/format.ts", "src/ts/gameInfo.ts", "src/ts/gameDetails.ts", "src/ts/GameDataLoader.ts", "src/ts/GameDetailsLoader.ts", "src/ts/shortcutNote.ts", "src/ts/gameRecords.ts", "src/ts/GameRecordsLoader.ts", "src/ts/holdFocus.ts", "src/ts/achievementList.ts", "src/ts/achievement.ts", "src/ts/award.ts", "src/ts/progress.ts", "src/ts/distribution.ts", "src/ts/comments.ts", "src/ts/activity.ts", "src/ts/Mappers.ts"]
+  "files": ["src/ts/format.ts", "src/ts/gameInfo.ts", "src/ts/gameDetails.ts", "src/ts/GameDataLoader.ts", "src/ts/GameDetailsLoader.ts", "src/ts/shortcutNote.ts", "src/ts/gameRecords.ts", "src/ts/GameRecordsLoader.ts", "src/ts/holdFocus.ts", "src/ts/achievementList.ts", "src/ts/achievement.ts", "src/ts/award.ts", "src/ts/progress.ts", "src/ts/distribution.ts", "src/ts/comments.ts", "src/ts/GameCommentsLoader.ts", "src/ts/activity.ts", "src/ts/Mappers.ts"]
 }

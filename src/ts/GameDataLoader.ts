@@ -42,7 +42,7 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 	private readonly expired = new Set<number>();
 	private queue: Promise<unknown> = Promise.resolve();
 
-	constructor(private readonly source: GameDataSource, private readonly kind: GameDataKind<T>) { }
+	constructor(protected readonly source: GameDataSource, private readonly kind: GameDataKind<T>) { }
 
 	/** Forces a request on the next load, even if the data is recent or the last request failed. */
 	expire(gameId: number): void
