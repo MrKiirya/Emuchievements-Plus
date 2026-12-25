@@ -59,8 +59,8 @@ pnpm build
 
 The ROM hasher in `backend/` is built separately with Docker, see [main.yml](.github/workflows/main.yml).
 
-## Credits and license
+## License
 
-Emuchievements was created by Witherking25 "Kernel Panic" and is part of the EmuDeck project, with contributions from mrosenbergtech, AurorusFur, MusicMinchas and others. [FORK.md](FORK.md) lists the changes made in this fork.
+[FORK.md](FORK.md) lists the changes made in this fork.
 
 Licensed under the [GNU General Public License v3.0](LICENSE). Notices for bundled components are in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
