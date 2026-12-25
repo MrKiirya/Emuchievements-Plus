@@ -5,7 +5,7 @@
 import { formatNumber, formatPercent, formatPlaytime, positive, text } from "./format";
 
 /** Raise when the stored shape changes, so that older files are downloaded again. */
-export const GAME_DETAILS_VERSION = 1;
+export const GAME_DETAILS_VERSION = 2;
 
 /** The site does not show a median that is based on fewer players than this. */
 const MIN_SAMPLES_FOR_MEDIAN = 5;
@@ -24,6 +24,14 @@ export interface GameHash
 	labels: string[];
 }
 
+/** Players by achievements earned: the first number is for one achievement, the last one for all of them. */
+export interface Distribution
+{
+	hardcore: number[];
+	/** Counts only what was not earned in hardcore. A player who used both modes is in both lists. */
+	casual: number[];
+}
+
 export interface GameDetails
 {
 	version: number;
@@ -34,6 +42,7 @@ export interface GameDetails
 	beatenHardcore: Milestone;
 	completed: Milestone;
 	mastered: Milestone;
+	distribution: Distribution;
 	hashes: GameHash[];
 }
 
@@ -59,15 +68,24 @@ function milestone(players: unknown, medianTime: unknown): Milestone
 	return { players: positive(players) ?? 0, medianTime: positive(medianTime) ?? null };
 }
 
+/** An empty distribution arrives as an array, any other as an object with a count for every number of achievements. */
+function toCounts(distribution: any): number[]
+{
+	const counts = Array.isArray(distribution) ? {} : distribution;
+	return Array.from({ length: Object.keys(counts).length }, (_, i) => positive(counts[i + 1]) ?? 0);
+}
+
 /**
  * @param progression response of API_GetGameProgression
  * @param hardcoreDistribution response of API_GetAchievementDistribution with h=1: the number of
  * players by achievements earned. Its sum is the number of hardcore players, which no other endpoint has.
+ * @param casualDistribution the same with h=0
  * @param hashes response of API_GetGameHashes
  */
-export function parseGameDetails(progression: any, hardcoreDistribution: any, hashes: any, fetchedAt: number): GameDetails
+export function parseGameDetails(progression: any, hardcoreDistribution: any, casualDistribution: any, hashes: any, fetchedAt: number): GameDetails
 {
-	if (!positive(progression?.ID) || !hardcoreDistribution || typeof hardcoreDistribution !== "object" || !Array.isArray(hashes?.Results))
+	const isMissing = (distribution: any) => !distribution || typeof distribution !== "object";
+	if (!positive(progression?.ID) || isMissing(hardcoreDistribution) || isMissing(casualDistribution) || !Array.isArray(hashes?.Results))
 	{
 		throw new Error("unexpected response");
 	}
@@ -80,6 +98,7 @@ export function parseGameDetails(progression: any, hardcoreDistribution: any, ha
 		beatenHardcore: milestone(progression.TimesUsedInHardcoreBeatMedian, progression.MedianTimeToBeatHardcore),
 		completed: milestone(progression.TimesUsedInCompletionMedian, progression.MedianTimeToComplete),
 		mastered: milestone(progression.TimesUsedInMasteryMedian, progression.MedianTimeToMaster),
+		distribution: { hardcore: toCounts(hardcoreDistribution), casual: toCounts(casualDistribution) },
 		hashes: hashes.Results.flatMap((hash: any): GameHash[] =>
 		{
 			const md5 = text(hash?.MD5);
@@ -98,7 +117,7 @@ export function isUsableGameDetails(value: any): value is GameDetails
 	return value?.version === GAME_DETAILS_VERSION
 		&& [value.fetchedAt, value.playersTotal, value.playersHardcore].every((number) => typeof number === "number")
 		&& [value.beaten, value.beatenHardcore, value.completed, value.mastered].every((item) => typeof item?.players === "number")
-		&& Array.isArray(value.hashes);
+		&& [value.distribution?.hardcore, value.distribution?.casual, value.hashes].every(Array.isArray);
 }
 
 function cell({ players, medianTime }: Milestone, modePlayers: number, locale?: string): StatCell
