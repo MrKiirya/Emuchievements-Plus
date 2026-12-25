@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 const require = createRequire(import.meta.url);
-const { formatPercent, formatPlaytime } = require("../build/test/format.js");
+const { formatAgo, formatPercent, formatPlaytime } = require("../build/test/format.js");
 
 test("formats playtime given in seconds", () =>
 {
@@ -16,4 +16,15 @@ test("shows 100% only for everything", () =>
 {
 	assert.equal(formatPercent(1, "en"), "100%");
 	assert.equal(formatPercent(2999 / 3000, "en"), "99.9%");
+});
+
+test("tells how long ago something was", () =>
+{
+	const MINUTE = 60 * 1000;
+	assert.equal(formatAgo(59 * 1000, "en"), "now");
+	assert.equal(formatAgo(-5 * MINUTE, "en"), "now");
+	assert.equal(formatAgo(MINUTE, "en"), "1 minute ago");
+	assert.equal(formatAgo(119 * MINUTE, "en"), "1 hour ago");
+	assert.equal(formatAgo(49 * 60 * MINUTE, "en"), "2 days ago");
+	assert.equal(formatAgo(5 * MINUTE, "xx-unknown"), "5 minutes ago");
 });

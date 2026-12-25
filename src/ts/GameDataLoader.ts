@@ -1,6 +1,9 @@
 /** Keeps a game that fails to load from being requested each time its tab is opened. */
 const RETRY_AFTER_MS = 5 * 60 * 1000;
 
+/** Minimum time between a request and the next manual refresh. */
+export const REFRESH_PAUSE_MS = 30 * 1000;
+
 /** Dependencies of a loader, injected so that it can be tested without Decky. */
 export interface GameDataSource
 {
@@ -35,6 +38,7 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 {
 	private readonly downloads = new Map<number, Promise<T | undefined>>();
 	private readonly failedAt = new Map<number, number>();
+	private readonly requestedAt = new Map<number, number>();
 	private readonly expired = new Set<number>();
 	private queue: Promise<unknown> = Promise.resolve();
 
@@ -47,8 +51,20 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 		this.failedAt.delete(gameId);
 	}
 
-	/** Calls back with stored data at once, even if it is old, and again after it was refreshed. */
-	async load(gameId: number, onLoaded: (data: T) => void): Promise<void>
+	/** How long the user has to wait before the game can be requested again, in milliseconds. */
+	refreshPause(gameId: number): number
+	{
+		const requestedAt = this.requestedAt.get(gameId);
+		const passed = requestedAt === undefined ? -1 : this.source.now() - requestedAt;
+		// Also negative when the clock was set back
+		return passed < 0 ? 0 : Math.max(0, REFRESH_PAUSE_MS - passed);
+	}
+
+	/**
+	 * Calls back with stored data at once, even if it is old, and again after it was refreshed.
+	 * Resolves to false if the data is missing or old because it could not be loaded.
+	 */
+	async load(gameId: number, onLoaded: (data: T) => void): Promise<boolean>
 	{
 		const stored = await this.source.read(gameId).catch(() => undefined);
 		if (this.kind.isUsable(stored, this.source))
@@ -58,7 +74,7 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 			// A negative age means that the clock was wrong when the file was written
 			if (age >= 0 && age < this.kind.freshMs && !this.expired.has(gameId))
 			{
-				return;
+				return true;
 			}
 		}
 
@@ -76,7 +92,9 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 		if (data && this.kind.isUsable(data, this.source))
 		{
 			onLoaded(data);
+			return true;
 		}
+		return false;
 	}
 
 	/** Never rejects, because a rejection would stop the queue. */
@@ -106,6 +124,9 @@ export class GameDataLoader<T extends { fetchedAt: number; }>
 			}
 			source.warn(`Could not load ${kind.name} of game ${gameId}: ${error?.message ?? String(error)}`);
 			return undefined;
+		} finally
+		{
+			this.requestedAt.set(gameId, source.now());
 		}
 	}
 }
