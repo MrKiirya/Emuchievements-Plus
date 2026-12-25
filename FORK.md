@@ -15,6 +15,7 @@ Modified by MrKiirya since December 2026.
 | Hook that adds the panels to the tabs of the game page, their settings and wiring | `src/ts/RoutePatches.tsx`, `src/ts/index.tsx`, `src/ts/settings.ts`, `src/ts/components/settingsComponent.tsx` | not proposed yet |
 | Release date is no longer lost when a RetroAchievements response is read | `src/ts/Mappers.ts` | not proposed yet |
 | Translations of the new strings | `src/ts/localisation/` | not proposed yet |
+| Latin American Spanish is no longer shown in English | `src/ts/useTranslations.ts` | not proposed yet |
 | Unit tests (`pnpm test`) | `tests/`, `tsconfig.test.json` | not proposed yet |
 | Separate name, plugin folder, page routes and user agent | `plugin.json`, `package.json`, `main.py`, `src/py/main.py`, `src/ts/AchievementsManager.ts`, `src/ts/index.tsx`, `src/ts/components/emuchievementsComponent.tsx`, localisation titles, CI packaging | fork only |
 | Releases take their version from `package.json` | `.github/workflows/release.yml` | fork only |
