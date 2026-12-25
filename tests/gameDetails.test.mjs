@@ -18,6 +18,7 @@ const progression = {
 	MedianTimeToMaster: 79200,
 };
 const distribution = { 1: 400, 2: 170, 3: 30 };
+const casualDistribution = { 1: 50, 2: 0, 3: 4 };
 const hashes = {
 	Results: [
 		{ MD5: "0123456789abcdef0123456789abcdef", Name: "Example Quest (USA).chd", Labels: ["redump"], PatchUrl: null },
@@ -28,7 +29,7 @@ const hashes = {
 
 test("splits players and medians by mode", () =>
 {
-	const details = parseGameDetails(progression, distribution, hashes, 1);
+	const details = parseGameDetails(progression, distribution, casualDistribution, hashes, 1);
 	assert.deepEqual(buildPlaytimeStats(details, "en"), {
 		unlocked: { casual: { players: "400" }, hardcore: { players: "600" } },
 		beaten: {
@@ -46,28 +47,35 @@ test("splits players and medians by mode", () =>
 test("handles a game nobody has finished", () =>
 {
 	// An empty distribution arrives as an array
-	const details = parseGameDetails({ ID: 1, NumDistinctPlayers: 3, MedianTimeToBeat: null }, [], { Results: [] }, 1);
+	const details = parseGameDetails({ ID: 1, NumDistinctPlayers: 3, MedianTimeToBeat: null }, [], [], { Results: [] }, 1);
 	const stats = buildPlaytimeStats(details, "en");
 	assert.deepEqual(stats.unlocked, { casual: { players: "3" }, hardcore: { players: "0" } });
 	assert.deepEqual(stats.beaten.hardcore, { players: "0", percent: undefined, time: undefined });
-	assert.equal(buildPlaytimeStats(parseGameDetails({ ID: 1 }, [], { Results: [] }, 1)), undefined);
+	assert.equal(buildPlaytimeStats(parseGameDetails({ ID: 1 }, [], [], { Results: [] }, 1)), undefined);
 });
 
 test("keeps hashes that can be shown", () =>
 {
-	assert.deepEqual(parseGameDetails(progression, distribution, hashes, 1).hashes, [
+	assert.deepEqual(parseGameDetails(progression, distribution, casualDistribution, hashes, 1).hashes, [
 		{ name: "Example Quest (USA).chd", md5: "0123456789abcdef0123456789abcdef", labels: ["redump"] },
 		{ name: "fedcba9876543210fedcba9876543210", md5: "fedcba9876543210fedcba9876543210", labels: ["rapatches"] },
 	]);
 });
 
+test("keeps the players by achievements earned", () =>
+{
+	assert.deepEqual(parseGameDetails(progression, distribution, casualDistribution, hashes, 1).distribution, { hardcore: [400, 170, 30], casual: [50, 0, 4] });
+	assert.deepEqual(parseGameDetails(progression, [], [], hashes, 1).distribution, { hardcore: [], casual: [] });
+	assert.throws(() => parseGameDetails(progression, distribution, null, hashes, 1));
+});
+
 test("rejects responses and stored files of another shape", () =>
 {
-	assert.throws(() => parseGameDetails([], distribution, hashes, 1));
-	assert.throws(() => parseGameDetails(progression, null, hashes, 1));
-	assert.throws(() => parseGameDetails(progression, distribution, { message: "Unauthenticated." }, 1));
+	assert.throws(() => parseGameDetails([], distribution, casualDistribution, hashes, 1));
+	assert.throws(() => parseGameDetails(progression, null, casualDistribution, hashes, 1));
+	assert.throws(() => parseGameDetails(progression, distribution, casualDistribution, { message: "Unauthenticated." }, 1));
 	assert.equal(isUsableGameDetails(null), false);
 	assert.equal(isUsableGameDetails({ version: 0, fetchedAt: 1, hashes: [] }), false);
 	assert.equal(isUsableGameDetails({ version: 1, fetchedAt: 1, hashes: [] }), false);
-	assert.equal(isUsableGameDetails(JSON.parse(JSON.stringify(parseGameDetails(progression, distribution, hashes, 1)))), true);
+	assert.equal(isUsableGameDetails(JSON.parse(JSON.stringify(parseGameDetails(progression, distribution, casualDistribution, hashes, 1)))), true);
 });

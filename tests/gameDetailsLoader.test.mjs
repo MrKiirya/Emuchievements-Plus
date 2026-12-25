@@ -45,11 +45,11 @@ test("downloads once and then uses the disk for a week", async () =>
 	const world = setup();
 	assert.deepEqual(await world.load(), [world.now]);
 	assert.deepEqual(world.requests, [
-		"API_GetGameProgression?i=1", "API_GetAchievementDistribution?i=1&h=1", "API_GetGameHashes?i=1",
+		"API_GetGameProgression?i=1", "API_GetAchievementDistribution?i=1&h=1", "API_GetAchievementDistribution?i=1&h=0", "API_GetGameHashes?i=1",
 	]);
 	world.now += 6 * DAY;
 	await world.load();
-	assert.equal(world.requests.length, 3);
+	assert.equal(world.requests.length, 4);
 });
 
 test("shows old data first and then refreshes it", async () =>
@@ -74,7 +74,7 @@ test("downloads again after the disk cache was cleared", async () =>
 	await world.load();
 	world.disk.clear();
 	assert.equal((await world.load()).length, 1);
-	assert.equal(world.requests.length, 6);
+	assert.equal(world.requests.length, 8);
 	assert.equal(world.disk.size, 1);
 });
 
@@ -94,7 +94,7 @@ test("shares a running download and never sends requests in parallel", async () 
 {
 	const world = setup();
 	await Promise.all([world.load(1), world.load(1), world.load(2)]);
-	assert.equal(world.requests.length, 6);
+	assert.equal(world.requests.length, 8);
 	assert.equal(world.maxActive, 1);
 });
 

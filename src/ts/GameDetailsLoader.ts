@@ -1,7 +1,7 @@
 import { GameDetails, isUsableGameDetails, parseGameDetails } from "./gameDetails";
 import { GameDataLoader, GameDataSource } from "./GameDataLoader";
 
-/** Loads what the Game Info tab needs beyond the cached achievements. */
+/** Loads the playtime stats, hashes and distribution for the Game Info and Your Stuff tabs. */
 export class GameDetailsLoader extends GameDataLoader<GameDetails>
 {
 	constructor(source: GameDataSource)
@@ -14,9 +14,10 @@ export class GameDetailsLoader extends GameDataLoader<GameDetails>
 			async download({ request, now }, gameId)
 			{
 				const progression = await request("API_GetGameProgression", `i=${gameId}`);
-				const distribution = await request("API_GetAchievementDistribution", `i=${gameId}&h=1`);
+				const hardcore = await request("API_GetAchievementDistribution", `i=${gameId}&h=1`);
+				const casual = await request("API_GetAchievementDistribution", `i=${gameId}&h=0`);
 				const hashes = await request("API_GetGameHashes", `i=${gameId}`);
-				return parseGameDetails(progression, distribution, hashes, now());
+				return parseGameDetails(progression, hardcore, casual, hashes, now());
 			},
 		});
 	}
