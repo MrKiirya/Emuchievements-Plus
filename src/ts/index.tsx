@@ -975,6 +975,7 @@ export default definePlugin(function ()
 			key={overview.appid}
 			appId={overview.appid}
 			state={state}
+			loader={gameDetailsLoader}
 			steamContent={steamContent}
 			onError={(error: any) => flog("error", `Your Stuff panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
 		/>,

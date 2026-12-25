@@ -1,12 +1,16 @@
 import React, { CSSProperties, memo, ReactNode, useMemo, useRef, useState, VFC } from "react";
 import { Focusable } from "@decky/ui";
 import { withoutSection } from "../GamePageTabs";
+import { GameDataLoader } from "../GameDataLoader";
+import { buildDistribution, DistributionChart } from "../distribution";
+import { GameDetails } from "../gameDetails";
 import { AchievementRow, buildProgress, Progress, ProgressSource } from "../progress";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
 import { AchievementBadge, AwardIcon, AWARDS, MODE_COLORS } from "./achievementBadge";
 import { OpenAchievement, useOpenAchievement, useReturn } from "./achievementLink";
-import { PanelBoundary, steadyScroll, steamLocale, useCachedGame } from "./gamePagePanel";
+import { Distribution } from "./distributionChart";
+import { PanelBoundary, steadyScroll, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
 
 const PANEL = "your-stuff";
 
@@ -137,7 +141,7 @@ const Badges: VFC<{ id: string; title: string; row: AchievementRow; onOpen: Open
 };
 
 /** Memoized: a library scan sends many updates. */
-const ProgressView = memo<{ progress: Progress; onOpen: OpenAchievement; }>(({ progress, onOpen }) =>
+const ProgressView = memo<{ progress: Progress; chart?: DistributionChart; onOpen: OpenAchievement; onError(error: unknown): void; }>(({ progress, chart, onOpen, onError }) =>
 {
 	const t = useTranslations();
 	const panel = useRef<HTMLDivElement>(null);
@@ -152,28 +156,43 @@ const ProgressView = memo<{ progress: Progress; onOpen: OpenAchievement; }>(({ p
 				<Badges id="retry" title={format(t("progressRetry"), progress.retry.total)} row={progress.retry} onOpen={onOpen} />
 				<Badges id="missing" title={format(t("progressMissing"), progress.missing.total)} row={progress.missing} onOpen={onOpen} />
 			</div>
+			{chart && <PanelBoundary onError={onError}>
+				<div style={{ ...styles.heading, marginTop: "24px" }}>{t("distributionTitle")}</div>
+				<Distribution chart={chart} />
+			</PanelBoundary>}
 		</Focusable>
 	);
 });
 
-const YourStuffContent: VFC<{ appId: number; state: EmuchievementsState; steamContent: ReactNode; }> = ({ appId, state, steamContent }) =>
+interface YourStuffProps
+{
+	appId: number;
+	state: EmuchievementsState;
+	loader: GameDataLoader<GameDetails>;
+	steamContent: ReactNode;
+	onError(error: unknown): void;
+}
+
+const YourStuffContent: VFC<YourStuffProps> = ({ appId, state, loader, steamContent, onError }) =>
 {
 	const { game_page, your_stuff } = state.settings.general;
 	const enabled = Boolean(game_page) && your_stuff !== false;
-	const game = useCachedGame<ProgressSource>(appId, state, enabled);
+	const game = useCachedGame<ProgressSource & { id: number; }>(appId, state, enabled);
 	const locale = steamLocale();
 	const progress = useMemo(() => enabled ? buildProgress(game, locale) : undefined, [enabled, game, locale]);
+	const details = useGameData(loader, progress && game?.id);
+	const chart = useMemo(() => details && progress && buildDistribution(details.distribution, progress, locale), [details, progress, locale]);
 	const otherSections = useMemo(() => withoutSection(steamContent, "achievements"), [steamContent]);
 	const openAchievement = useOpenAchievement(appId, PANEL);
 	return <>
-		{progress && <ProgressView progress={progress} onOpen={openAchievement} />}
+		{progress && <ProgressView progress={progress} chart={chart} onOpen={openAchievement} onError={onError} />}
 		{progress ? otherSections : steamContent}
 	</>;
 };
 
 /** Replaces Steam's achievements while there is something to show, and keeps its other sections. */
-export const YourStuffPanel: VFC<{ appId: number; state: EmuchievementsState; steamContent: ReactNode; onError(error: unknown): void; }> = ({ onError, ...props }) => (
-	<PanelBoundary onError={onError} fallback={props.steamContent}>
+export const YourStuffPanel: VFC<YourStuffProps> = (props) => (
+	<PanelBoundary onError={props.onError} fallback={props.steamContent}>
 		<YourStuffContent {...props} />
 	</PanelBoundary>
 );
