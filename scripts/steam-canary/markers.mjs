@@ -43,6 +43,23 @@ function text(feature, value)
 	return marker(feature, `string \`${value}\``, `${Q}${value}${Q}`);
 }
 
+/** The key `["achievements", appid, key]`, written in place or made by a helper that adds the first part. */
+function queryKey(key)
+{
+	const helper = `function (${NAME})\\(${NAME},\\.\\.\\.${NAME}\\)\\{return\\[${Q}achievements${Q},[^\\]]*\\]\\}`;
+	return marker(
+		"achievements",
+		`query key \`achievements\`, \`${key}\``,
+		`\\[${Q}achievements${Q},${NAME},${Q}${key}${Q}[,\\]]|${helper}[^]{0,20000}?(?<![.\\w$])\\1\\(${NAME},${Q}${key}${Q}[,)]`
+	);
+}
+
+/** The interface has to call the method on the object that it keeps in the global, because the plugin patches it there. */
+function globalMethod(feature, object, name)
+{
+	return marker(feature, `call of \`${object}.${name}\``, `window\\.${object}=(${NAME})[;,][^]*?(?<![.\\w$])\\1\\.${name}\\([^()]`);
+}
+
 function marker(feature, name, pattern)
 {
 	return { feature, name, pattern: new RegExp(pattern) };
@@ -71,18 +88,19 @@ export const MARKERS = [
 	marker("gameInfo", "translation `AppDetails_Shortcut_Explanation`", "\\bas AppDetails_Shortcut_Explanation\\b"),
 
 	method("achievements", "GetSections"),
+	marker("achievements", "result of `GetSections` passed as `setSections`", `(${NAME})=this\\.GetSections\\([^()]*\\)(?=.{0,2000}?\\bparentComponent:this\\b).{0,2000}?\\bsetSections:\\1[,}]`),
 	optional(marker("achievements", "field `m_setSectionsMemo`", "\\bm_setSectionsMemo\\b")),
-	marker("achievements", "query key `achievements`", `\\[${Q}achievements${Q},`),
-	text("achievements", "schema_v2"),
-	text("achievements", "globalpercentages"),
-	text("achievements", "user_achievements"),
-	text("achievements", "local_user_achievements"),
+	queryKey("schema_v2"),
+	queryKey("globalpercentages"),
+	queryKey("user_achievements"),
+	queryKey("local_user_achievements"),
 	method("achievements", "setQueryData"),
 	method("achievements", "getQueryCache"),
 	method("achievements", "invalidateQueries"),
 	method("achievements", "BHasStoreCategory"),
-	global("achievements", "urlStore"),
-	method("achievements", "BuildCachedAchievementIconURL"),
+	marker("achievements", "call of `BHasStoreCategory` for achievements", `\\b${NAME}\\.BHasStoreCategory\\(22\\)`),
+	globalMethod("achievements", "urlStore", "BuildCachedAchievementIconURL"),
+	globalMethod("achievements", "RemotePlayStore_SteamUI", "BIsStreamingRemotePlayTogetherGame"),
 	global("achievements", "appAchievementProgressCache"),
 	marker("achievements", "field `m_achievementProgress`", "\\bm_achievementProgress\\b"),
 	marker("achievements", "field `mapCache`", "\\bmapCache\\b"),
@@ -111,8 +129,6 @@ export const MARKERS = [
 	global("library", "collectionStore"),
 	marker("library", "collection `deckDesktopApps`", "\\bdeckDesktopApps\\b"),
 	marker("library", "event `RegisterForAppLifetimeNotifications`", "\\bGameSessions\\.RegisterForAppLifetimeNotifications\\b"),
-	optional(global("library", "RemotePlayStore_SteamUI")),
-	optional(method("library", "BIsStreamingRemotePlayTogetherGame")),
 
 	marker("language", "global `LocalizationManager`", "\\bwindow\\.LocalizationManager\\b"),
 	method("language", "LocalizeString"),
