@@ -5,12 +5,11 @@ import { formatAgo, formatNumber, supportedLocale } from "../format";
 import { GameCommentsLoader } from "../GameCommentsLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
 import { format, useTranslations } from "../useTranslations";
-import { focusable, PanelBoundary, RemoteImage, steadyScroll, steamLocale, useCachedGame, useRefreshableGameData } from "./gamePagePanel";
+import { focusable, PanelBoundary, steadyScroll, steamLocale, useCachedGame, useRefreshableGameData } from "./gamePagePanel";
+import { PlayerAvatar } from "./playerAvatar";
 
 /** Number of comments added at a time. */
 const STEP = 20;
-
-const AVATARS = "https://media.retroachievements.org/UserPic/";
 
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "12px", padding: "16px 24px 24px" },
@@ -24,24 +23,9 @@ const styles: Record<string, CSSProperties> = {
 	author: { display: "flex", justifyContent: "space-between", gap: "16px", marginBottom: "4px" },
 	name: { minWidth: 0, color: "#fff", fontWeight: 700 },
 	date: { flexShrink: 0, fontSize: "12px", color: "#8b929a" },
-	avatar: {
-		position: "absolute", top: "14px", left: "16px", width: "32px", height: "32px", borderRadius: "4px", overflow: "hidden",
-		display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(255, 255, 255, 0.1)", color: "#dcdedf", fontSize: "16px",
-	},
-	image: { display: "block", width: "100%", height: "100%" },
+	avatar: { position: "absolute", top: "14px", left: "16px" },
 	more: { marginTop: "4px", fontSize: "12px", lineHeight: "16px", color: "#8b929a" },
 	note: { fontSize: "14px", lineHeight: "20px", color: "#8b929a" },
-};
-
-/** The picture is stored under the first name of an account, so a renamed player can have none. */
-const Avatar: VFC<{ name: string; }> = ({ name }) =>
-{
-	const [failed, setFailed] = useState(false);
-	return (
-		<div style={styles.avatar}>
-			{failed ? Array.from(name)[0].toUpperCase() : <RemoteImage src={`${AVATARS}${encodeURIComponent(name)}.png`} style={styles.image} onFailed={() => setFailed(true)} />}
-		</div>
-	);
 };
 
 /** A long comment opens in place, in parts that can be selected one after another. */
@@ -63,7 +47,7 @@ const Comment: VFC<{ comment: GameComment; date: string; cardRef?: RefObject<HTM
 	return (
 		<Focusable style={styles.card}>
 			<Focusable ref={first} {...action} style={{ ...styles.piece, ...styles.first }}>
-				<Avatar name={comment.author} />
+				<PlayerAvatar name={comment.author} style={styles.avatar} />
 				<div style={styles.author}>
 					<div style={styles.name}>{comment.author}</div>
 					<div style={styles.date}>{date}</div>
