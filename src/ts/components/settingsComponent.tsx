@@ -152,6 +152,17 @@ const GeneralSettings: VFC = () =>
 
 			<PanelSectionRow>
 				<ToggleField
+					label={t("settingsCommunity")}
+					description={t("settingsCommunityDescription")}
+					checked={settings.general.community !== false}
+					onChange={async (checked) => {
+						settings.set("general", { ...settings.general, community: checked });
+					}}
+				/>
+			</PanelSectionRow>
+
+			<PanelSectionRow>
+				<ToggleField
 					label={t("settingsStoreCategory")}
 					checked={settings.general.store_category}
 					onChange={async (checked) => {
