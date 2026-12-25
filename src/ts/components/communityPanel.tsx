@@ -1,11 +1,11 @@
 import React, { CSSProperties, memo, RefObject, useEffect, useMemo, useRef, useState, VFC } from "react";
 import { DialogButton, Focusable } from "@decky/ui";
-import { foldText, GameComment, GameComments } from "../comments";
-import { formatNumber, supportedLocale } from "../format";
+import { foldText, GameComment, GameComments, refreshComments } from "../comments";
+import { formatAgo, formatNumber, supportedLocale } from "../format";
 import { GameCommentsLoader } from "../GameCommentsLoader";
 import { EmuchievementsState } from "../hooks/achievementsContext";
-import { useTranslations } from "../useTranslations";
-import { focusable, PanelBoundary, RemoteImage, steadyScroll, steamLocale, useCachedGame, useGameData } from "./gamePagePanel";
+import { format, useTranslations } from "../useTranslations";
+import { focusable, PanelBoundary, RemoteImage, steadyScroll, steamLocale, useCachedGame, useRefreshableGameData } from "./gamePagePanel";
 
 /** Number of comments added at a time. */
 const STEP = 20;
@@ -15,6 +15,8 @@ const AVATARS = "https://media.retroachievements.org/UserPic/";
 const styles: Record<string, CSSProperties> = {
 	panel: { display: "flex", flexDirection: "column", gap: "12px", padding: "16px 24px 24px" },
 	heading: { fontSize: "16px", lineHeight: "20px", fontWeight: 700, color: "#fff" },
+	header: { display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "16px" },
+	refresh: { width: "auto", minWidth: "160px" },
 	items: { display: "flex", flexDirection: "column", gap: "4px" },
 	card: { borderRadius: "4px", background: "rgba(0, 0, 0, 0.25)" },
 	piece: { borderRadius: "4px", padding: "4px 16px 4px 64px", fontSize: "14px", lineHeight: "20px", color: "#dcdedf", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
@@ -78,31 +80,38 @@ const Comment: VFC<{ comment: GameComment; date: string; cardRef?: RefObject<HTM
 const Comments = memo<{ gameId: number; stored: GameComments; loader: GameCommentsLoader; locale?: string; }>(({ gameId, stored, loader, locale }) =>
 {
 	const t = useTranslations();
-	const [added, setAdded] = useState<GameComments>();
-	const [{ limit, firstNew }, setShown] = useState<{ limit: number; firstNew?: number; }>({ limit: STEP });
+	const [view, setView] = useState({ stored, loaded: stored, limit: STEP });
+	const [focusAt, setFocusAt] = useState<{ index: number; }>();
 	const [status, setStatus] = useState<"idle" | "loading" | "failed">("idle");
-	const firstNewCard = useRef<HTMLDivElement>(null);
+	const cardToFocus = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLDivElement>(null);
-	const followNew = useRef(false);
+	const latest = useRef(view);
 	const alive = useRef(true);
 	useEffect(() => () =>
 	{
 		alive.current = false;
 	}, []);
 
-	// Pages that belong to an older answer would not fit to a new one
-	const loaded = added && added.fetchedAt === stored.fetchedAt ? added : stored;
+	if (view.stored !== stored)
+	{
+		const loaded = refreshComments(view.loaded, stored);
+		const added = loaded.comments.findIndex(({ key }) => key === view.loaded.comments[0]?.key);
+		// New comments are added at the top. The last one shown is kept, because it can be the selected one
+		setView({ stored, loaded, limit: view.limit + Math.max(0, added) });
+		if (status === "failed")
+		{
+			setStatus("idle");
+		}
+	}
+	const { loaded, limit } = view;
+	latest.current = view;
 	const shown = loaded.comments.slice(0, limit);
 	const hasMore = limit < loaded.comments.length || loaded.read < loaded.total;
 
 	useEffect(() =>
 	{
-		// The button moves below the new comments, so without this they would have to be searched for
-		if (followNew.current)
-		{
-			firstNewCard.current?.focus();
-		}
-	}, [firstNew]);
+		cardToFocus.current?.focus();
+	}, [focusAt]);
 
 	const showMore = async () =>
 	{
@@ -114,24 +123,32 @@ const Comments = memo<{ gameId: number; stored: GameComments; loader: GameCommen
 		if (limit + STEP > loaded.comments.length && loaded.read < loaded.total)
 		{
 			setStatus("loading");
-			const more = await loader.loadMore(gameId, loaded);
-			if (!alive.current)
+			let base: GameComments;
+			do
 			{
-				return;
-			}
-			setStatus(more ? "idle" : "failed");
-			if (more)
-			{
-				setAdded(more);
+				base = latest.current.loaded;
+				const more = await loader.loadMore(gameId, base);
+				if (!alive.current)
+				{
+					return;
+				}
+				if (!more)
+				{
+					setStatus("failed");
+					return;
+				}
 				next = more;
-			}
+				// Repeat if a refresh replaced the data this page belongs to
+			} while (latest.current.loaded !== base);
+			setStatus("idle");
 		}
-		if (next.comments.length > shown.length)
+		// The button moves below the new comments or is removed, so the first of them is selected,
+		// unless the user selected something else during the request.
+		if (button.current?.contains(button.current.ownerDocument.activeElement))
 		{
-			// Whoever went elsewhere during a slow request stays there
-			followNew.current = Boolean(button.current?.contains(button.current.ownerDocument.activeElement));
-			setShown({ limit: shown.length + STEP, firstNew: shown.length });
+			setFocusAt({ index: Math.min(latest.current.limit, next.comments.length - 1) });
 		}
+		setView((current) => ({ ...current, loaded: next, limit: Math.min(current.limit, next.comments.length) + STEP }));
 	};
 
 	const dateFormat = useMemo(() => new Intl.DateTimeFormat(supportedLocale(locale), { year: "numeric", month: "short", day: "numeric" }), [locale]);
@@ -141,7 +158,7 @@ const Comments = memo<{ gameId: number; stored: GameComments; loader: GameCommen
 			{loaded.total === 0 && <div style={styles.note}>{t("communityNoComments")}</div>}
 			<Focusable style={styles.items}>
 				{shown.map((comment, i) => (
-					<Comment key={comment.key} comment={comment} date={dateFormat.format(new Date(comment.submitted))} cardRef={i === firstNew ? firstNewCard : undefined} />
+					<Comment key={comment.key} comment={comment} date={dateFormat.format(new Date(comment.submitted))} cardRef={i === focusAt?.index ? cardToFocus : undefined} />
 				))}
 			</Focusable>
 			{hasMore && <Focusable ref={button}>
@@ -152,14 +169,42 @@ const Comments = memo<{ gameId: number; stored: GameComments; loader: GameCommen
 	);
 });
 
+/** Shows the age of the data and a button to refresh it. */
+const RefreshBar: VFC<{ fetchedAt?: number; loading: boolean; failed: boolean; canRefresh: boolean; refresh(): void; locale?: string; }> = ({ fetchedAt, loading, failed, canRefresh, refresh, locale }) =>
+{
+	const t = useTranslations();
+	const [, setMinutes] = useState(0);
+	useEffect(() =>
+	{
+		const timer = setInterval(() => setMinutes((minutes) => minutes + 1), 60_000);
+		return () => clearInterval(timer);
+	}, []);
+	return (
+		<div style={styles.header}>
+			<div style={styles.note}>
+				{[
+					failed && t("communityRefreshFailed"),
+					fetchedAt !== undefined && format(t("communityUpdated"), formatAgo(Date.now() - fetchedAt, locale)),
+				].filter(Boolean).join(" · ")}
+			</div>
+			{/* Not `disabled`, because a disabled button loses the selection */}
+			<DialogButton style={{ ...styles.refresh, opacity: canRefresh ? 1 : 0.5 }} onClick={refresh}>
+				{t(loading ? "loading" : "refresh")}
+			</DialogButton>
+		</div>
+	);
+};
+
 const CommunityContent: VFC<{ appId: number; state: EmuchievementsState; loader: GameCommentsLoader; }> = ({ appId, state, loader }) =>
 {
 	const enabled = state.settings.general.community !== false;
 	const gameId = useCachedGame<{ id: number; }>(appId, state, enabled)?.id;
-	const comments = useGameData(loader, enabled ? gameId : undefined);
-	return enabled && gameId !== undefined && comments ? (
+	const { data, ...refreshing } = useRefreshableGameData(loader, enabled ? gameId : undefined);
+	const locale = steamLocale();
+	return enabled && gameId !== undefined ? (
 		<Focusable {...steadyScroll} style={styles.panel}>
-			<Comments key={gameId} gameId={gameId} stored={comments} loader={loader} locale={steamLocale()} />
+			<RefreshBar {...refreshing} fetchedAt={data?.fetchedAt} locale={locale} />
+			{data && <Comments key={gameId} gameId={gameId} stored={data} loader={loader} locale={locale} />}
 		</Focusable>
 	) : null;
 };
