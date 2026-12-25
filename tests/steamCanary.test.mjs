@@ -21,7 +21,14 @@ const SAMPLES = {
 	"string `#AppDetails_Shortcut_Explanation`": "A(`#AppDetails_Shortcut_Explanation`,name)",
 	"translation `AppDetails_Shortcut_Explanation`": "export{jj as AppDetails_Shortcut_Explanation}",
 	"field `m_setSectionsMemo`": "this.m_setSectionsMemo=s",
-	"query key `achievements`": "[`achievements`,e,...t]",
+	"query key `achievements`, `schema_v2`": "function ss(e,...t){return[`achievements`,e,...t]}var tt=e=>ss(e,`schema_v2`);",
+	"query key `achievements`, `globalpercentages`": "function $s(e,...t){return[`achievements`,e,...t]}var tt=1,uu=e=>$s(e,`globalpercentages`);",
+	"query key `achievements`, `user_achievements`": "{queryKey:[\"achievements\",e,\"user_achievements\",t]}",
+	"query key `achievements`, `local_user_achievements`": "{queryKey:[`achievements`,e,`local_user_achievements`,t]}",
+	"result of `GetSections` passed as `setSections`": "n=this.GetSections(t,e);return(0,Y.jsx)(vv,{parentComponent:this,setSections:n,overview:t})",
+	"call of `BHasStoreCategory` for achievements": "case 6:return e.BHasStoreCategory(22)",
+	"call of `urlStore.BuildCachedAchievementIconURL`": "window.urlStore=ww;var xx={strImage:ww.BuildCachedAchievementIconURL(t,r.icon())}",
+	"call of `RemotePlayStore_SteamUI.BIsStreamingRemotePlayTogetherGame`": "window.RemotePlayStore_SteamUI=yy;var zz=yy.BIsStreamingRemotePlayTogetherGame(e)",
 	"field `m_achievementProgress`": "this.m_achievementProgress=void 0",
 	"field `mapCache`": "n.mapCache.get(e)",
 	"field `m_mapMyAchievements`": "this.m_mapMyAchievements.get(e)",
@@ -72,6 +79,35 @@ test("does not accept a marker name in another place", () =>
 	assert.equal(missing("method `GetAchievements`", "lj.GetAchievements(e)"), true, "call");
 	assert.equal(missing("method `GetAchievements`", "async ForceGetAchievements(e){}"), true, "longer name");
 	assert.equal(missing("tabs host with `fnOnCancelFromTabHeader`", "let{fnOnCancelFromTabHeader:t,...n}=e"), true, "reading the property");
+});
+
+/** Returns the names of the missing markers whose name contains `part`. */
+const missingNames = (part, source) => findMissing([source], MARKERS.filter(({ name }) => name.includes(part))).map(({ name }) => name);
+
+test("reports a renamed query key", () =>
+{
+	const helper = (key) => `function ss(e,...t){return[\`achievements\`,e,...t]}var tt=e=>ss(e,\`${key}\`);`;
+	const name = "query key `achievements`, `schema_v2`";
+	assert.deepEqual(missingNames("schema_v2", helper("schema_v2")), []);
+	for (const renamed of ["schema", "schema_v3", "schema_v20"])
+	{
+		assert.deepEqual(missingNames("schema_v2", helper(renamed)), [name], renamed);
+	}
+	// The old name in an unrelated place does not hide the change
+	assert.deepEqual(missingNames("schema_v2", `${helper("schema_v3")}aa(e,\`schema_v2\`);[\`games\`,e,\`schema_v2\`]`), [name]);
+	// The first part of the key can be renamed as well
+	assert.deepEqual(missingNames("schema_v2", helper("schema_v2").replace("achievements", "achievement_data")), [name]);
+	// A longer key does not stand in for a shorter one
+	assert.deepEqual(missingNames("`user_achievements`", helper("local_user_achievements")), ["query key `achievements`, `user_achievements`"]);
+});
+
+test("reports a method that is no longer used the way the plugin expects", () =>
+{
+	const icon = "BuildCachedAchievementIconURL";
+	assert.equal(missingNames(icon, `window.urlStore=ww;xx.${icon}(e,t)`).length, 1, "called on another object");
+	assert.equal(missingNames(icon, `var aa=new bb;aa.${icon}(e,t)`).length, 1, "object without the global");
+	assert.equal(missingNames("result of `GetSections`", "n=this.GetSections(t,e);return(0,Y.jsx)(vv,{parentComponent:this,sections:n})").length, 1, "renamed property");
+	assert.equal(missingNames("call of `BHasStoreCategory`", "e.BHasStoreCategory(28)").length, 1, "another category");
 });
 
 test("every marker has a known feature and its own name", () =>
