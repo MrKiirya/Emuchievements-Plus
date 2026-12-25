@@ -1,6 +1,6 @@
 {
 	"name": "emuchievements-plus",
-	"version": "2.4.1-plus.1",
+	"version": "1.0.0",
 	"description": "Fork of Emuchievements that fills the game page tabs with RetroAchievements data",
 	"scripts": {
 		"build": "shx rm -rf dist && rollup -c",
