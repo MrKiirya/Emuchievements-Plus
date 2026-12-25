@@ -59,3 +59,14 @@ export function formatPercent(fraction: number, locale?: string): string
 	const shown = fraction < 1 ? Math.min(fraction, 0.999) : 1;
 	return new Intl.NumberFormat(supportedLocale(locale), { style: "percent", maximumFractionDigits: 1 }).format(shown);
 }
+
+/** How long ago something was, for example "5 minutes ago". Less than a minute is "now". */
+export function formatAgo(ms: number, locale?: string): string
+{
+	const minutes = Math.max(0, Math.floor(ms / 60_000));
+	const [amount, unit] = minutes === 0 ? [0, "second"] as const
+		: minutes < 60 ? [minutes, "minute"] as const
+			: minutes < 24 * 60 ? [Math.floor(minutes / 60), "hour"] as const
+				: [Math.floor(minutes / (24 * 60)), "day"] as const;
+	return new Intl.RelativeTimeFormat(supportedLocale(locale), { numeric: amount === 0 ? "auto" : "always" }).format(-amount, unit);
+}
