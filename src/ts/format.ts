@@ -64,9 +64,12 @@ export function formatPercent(fraction: number, locale?: string): string
 export function formatAgo(ms: number, locale?: string): string
 {
 	const minutes = Math.max(0, Math.floor(ms / 60_000));
+	const days = Math.floor(minutes / (24 * 60));
 	const [amount, unit] = minutes === 0 ? [0, "second"] as const
 		: minutes < 60 ? [minutes, "minute"] as const
 			: minutes < 24 * 60 ? [Math.floor(minutes / 60), "hour"] as const
-				: [Math.floor(minutes / (24 * 60)), "day"] as const;
+				: days < 30 ? [days, "day"] as const
+					: days < 365 ? [Math.floor(days / 30), "month"] as const
+						: [Math.floor(days / 365), "year"] as const;
 	return new Intl.RelativeTimeFormat(supportedLocale(locale), { numeric: amount === 0 ? "auto" : "always" }).format(-amount, unit);
 }
