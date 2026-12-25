@@ -20,7 +20,7 @@ Parts marked as optional are only listed in the summary of the run.
 
 ## What it does not detect
 
-It finds renamed and removed parts. It does not detect changes in layout, gamepad focus or behaviour, and a part that is found can still work differently. The search depends on the form of the minified code, so a new bundler can cause a false warning.
+It finds renamed and removed parts. It does not detect changes in layout or gamepad focus, nor a changed order of calls or changed behaviour behind the same names. A part that is found can still work differently. The search depends on the form of the minified code, so a new bundler can cause a false warning.
 
 ## After a warning
 
