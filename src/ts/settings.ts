@@ -49,6 +49,7 @@ export type GeneralData = {
 	game_info?: boolean,
 	activity?: boolean,
 	your_stuff?: boolean,
+	community?: boolean,
 };
 
 export const CONFIG_VERSION = "1.1.0";
@@ -71,6 +72,7 @@ const DEFAULT_CONFIG: SettingsData = {
 		game_info: true,
 		activity: true,
 		your_stuff: true,
+		community: true,
 	},
 };
 

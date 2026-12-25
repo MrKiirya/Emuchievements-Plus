@@ -31,8 +31,10 @@ import { getTranslateFunc } from "./useTranslations";
 import { GameListComponent } from "./components/gameListComponent";
 import { GameDetailsLoader } from "./GameDetailsLoader";
 import { GameRecordsLoader } from "./GameRecordsLoader";
+import { GameCommentsLoader } from "./GameCommentsLoader";
 import { createGameDataSource } from "./deckyGameDataSource";
 import { ActivityPanel } from "./components/activityPanel";
+import { CommunityPanel } from "./components/communityPanel";
 import { GameInfoPanel } from "./components/gameInfoPanel";
 import { YourStuffPanel } from "./components/yourStuffPanel";
 import { FetchedAchievements, StoreCategory } from "./AchievementsManager";
@@ -959,6 +961,7 @@ export default definePlugin(function ()
 	});
 
 	const gameDetailsLoader = new GameDetailsLoader(createGameDataSource(state.settings, "details"));
+	const gameCommentsLoader = new GameCommentsLoader(createGameDataSource(state.settings, "comments"));
 	const wrapDetailsView = createGamePageTabsWrapper({
 		// Steam's id of the Activity tab
 		WhatsNew: (overview, steamContent) => <>
@@ -979,6 +982,17 @@ export default definePlugin(function ()
 			steamContent={steamContent}
 			onError={(error: any) => flog("error", `Your Stuff panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
 		/>,
+		// Steam leaves this tab empty for non-Steam games
+		Community: (overview, steamContent) => <>
+			<CommunityPanel
+				key={overview.appid}
+				appId={overview.appid}
+				state={state}
+				loader={gameCommentsLoader}
+				onError={(error: any) => flog("error", `Community panel failed for app=${overview.appid}: ${error?.message ?? String(error)}`)}
+			/>
+			{steamContent}
+		</>,
 		GameInfo: (overview, steamContent) => <>
 			<GameInfoPanel
 				key={overview.appid}
