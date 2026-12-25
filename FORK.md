@@ -27,4 +27,4 @@ Modified by MrKiirya since December 2026.
 
 ## Versions
 
-`<upstream version>-plus.<number>`, for example `2.4.1-plus.1`.
+The fork has its own version numbers, starting with 1.0.0. The upstream version it is based on is given above.
