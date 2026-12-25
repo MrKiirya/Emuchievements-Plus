@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { parseManifest, verifyArchive } from "../scripts/steam-canary/archive.mjs";
 import { FEATURES, MARKERS } from "../scripts/steam-canary/markers.mjs";
+import { createReport, hasProblem } from "../scripts/steam-canary/report.mjs";
 import { findMissing } from "../scripts/steam-canary/scan.mjs";
 
 /** Invented code in the style of a minified bundle, one line per marker. */
@@ -81,4 +84,81 @@ test("every marker has a known feature and its own name", () =>
 	{
 		assert.ok(MARKERS.some((marker) => marker.feature === feature && !marker.optional), feature);
 	}
+});
+
+const FILE = `steamui_websrc_all.zip.${"a".repeat(40)}`;
+const SHA256 = "b".repeat(64);
+
+function manifest({ file = FILE, size = "1000", sha256 = SHA256 } = {})
+{
+	return `"steamrt64"
+{
+	"version"		"1700000000"
+	"steamui_websrc_sounds_all"
+	{
+		"file"		"steamui_websrc_sounds_all.zip.${"c".repeat(40)}"
+		"size"		"5"
+		"sha2"		"${"d".repeat(64)}"
+	}
+	"steamui_websrc_all"
+	{
+		"file"		"${file}"
+		"size"		"${size}"
+		"sha2"		"${sha256}"
+		"zipvz"		"steamui_websrc_all.zip.vz.${"e".repeat(40)}_900"
+		"sha2vz"		"${"f".repeat(64)}"
+	}
+}`;
+}
+
+test("reads the version and the archive from a manifest", () =>
+{
+	const expected = { version: "1700000000", file: FILE, size: 1000, sha256: SHA256 };
+	assert.deepEqual(parseManifest(manifest()), expected);
+	assert.deepEqual(parseManifest(manifest().replaceAll("\n", "\r\n")), expected);
+});
+
+test("rejects a manifest with unexpected content", () =>
+{
+	for (const text of ["", "<html></html>", manifest({ file: "../other.zip" }), manifest({ size: "0" }), manifest({ size: "9999999999" }), manifest({ sha256: "" })])
+	{
+		assert.throws(() => parseManifest(text), /unexpected format/);
+	}
+});
+
+test("rejects an archive that differs from the manifest", () =>
+{
+	const data = Buffer.from("archive");
+	const sha256 = createHash("sha256").update(data).digest("hex");
+	assert.doesNotThrow(() => verifyArchive(data, { size: 7, sha256 }));
+	assert.throws(() => verifyArchive(data, { size: 8, sha256 }), /does not match/);
+	assert.throws(() => verifyArchive(Buffer.from("changed"), { size: 7, sha256 }), /does not match/);
+});
+
+const OK = { channel: "stable", version: "1700000000", missing: [] };
+const BROKEN = {
+	channel: "beta",
+	version: "1700000001",
+	missing: [
+		{ feature: "community", name: "tab `Community`" },
+		{ feature: "achievements", name: "field `m_setSectionsMemo`", optional: true },
+	],
+};
+const FAILED = { channel: "stable", error: "HTTP 503" };
+
+test("only a missing required part is a problem", () =>
+{
+	assert.equal(hasProblem(OK), false);
+	assert.equal(hasProblem(BROKEN), true);
+	assert.equal(hasProblem({ ...BROKEN, missing: BROKEN.missing.slice(1) }), false);
+	assert.equal(hasProblem(FAILED), false);
+});
+
+test("the report names the client, the feature and the missing part", () =>
+{
+	const report = createReport([OK, BROKEN, FAILED]);
+	assert.match(report, /### stable, client 1700000000\n\nAll required parts were found\./);
+	assert.match(report, /### beta, client 1700000001\n\nMissing parts by affected feature:\n\n- Community: tab `Community`\n/);
+	assert.match(report, /Missing optional parts.*\n\n- Achievements of non-Steam games.*m_setSectionsMemo/);
+	assert.match(report, /Could not be checked: HTTP 503/);
 });
