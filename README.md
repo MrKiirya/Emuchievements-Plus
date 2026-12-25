@@ -9,7 +9,7 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 | Game Info | Steam's note about non-Steam games | about the game: box art, platform, developer, publisher, genre, release date, achievements, points and players, playtime stats, screenshots, supported hashes | done |
 | Your Stuff | achievements | your progress: award, points, achievements by mode, and how you compare with other players | done |
 | Activity | empty | your history: three suggested achievements, then achievements and leaderboard records by date | done |
-| Community | empty | other players: comments, then latest masters and leaderboards | comments done, the rest planned |
+| Community | empty | other players: latest masters, best scores and comments | leaderboards planned |
 
 - All data comes from RetroAchievements, and data it does not provide is omitted.
 - Achievements keep working as in the original.
@@ -41,8 +41,10 @@ A fork of [Emuchievements](https://github.com/EmuDeck/Emuchievements), the Decky
 
 ### Community
 
+- **Latest Masters** shows who mastered the game last. If there are fewer than three, the best scores are shown as well. Both count hardcore only.
+- Players take one or two requests, at most once an hour, and are stored like the comments.
 - Comments come from the RetroAchievements page of the game, the newest first. They are read-only, because the API cannot post comments.
-- They are requested when the tab is opened, at most once an hour. **Refresh** loads them at once and is then unavailable for 30 seconds. If that fails, the stored comments stay.
+- They are requested when the tab is opened, at most once an hour. **Refresh** loads comments and players at once and is then unavailable for 30 seconds. If that fails, the stored comments stay.
 - The newest hundred are stored. Older ones are loaded in the tab, a hundred per request.
 - A long comment opens in place, in parts that can be selected one after another. Comments are shown as plain text, so links do not open.
 - It can be turned off in **Settings → General → Show in Community Tab**.
