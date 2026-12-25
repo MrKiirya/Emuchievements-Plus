@@ -4,7 +4,7 @@ import languages from "./translations";
 function getCurrentLanguage(): keyof typeof languages
 {
 	const steamLang = window.LocalizationManager.m_rgLocalesToUse[0];
-	const lang = steamLang.replace(/-([a-z])/g, (_, letter: string) =>
+	const lang = steamLang.replace(/-([a-z0-9])/g, (_, letter: string) =>
 		letter.toUpperCase()
 	) as keyof typeof languages;
 	return languages[lang] ? lang : 'en';
