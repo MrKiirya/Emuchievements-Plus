@@ -1,6 +1,7 @@
 import Logger from "./logger";
 import { SteamAppOverview } from "./SteamTypes";
 import { registerForLoginStateChange, waitForServicesInitialized } from "./LibraryInitializer";
+import { unmountAll } from "./unmount";
 import { Patch } from "@decky/ui";
 import { call, routerHook } from "@decky/api";
 import { ComponentType } from "react";
@@ -116,21 +117,15 @@ export class MountManager
 
 	async unMount()
 	{
-		for (let i = this.mounts.length - 1; i >= 0; i--)
+		await unmountAll(this.mounts, (err) =>
 		{
-			try
-			{
-				await this.mounts[i].unMount();
-			} catch (err: any)
-			{
-				this.logger.error("Error while unmounting hook", err);
-				void call<[string, string], void>(
-					"log_frontend",
-					"error",
-					`Error while unmounting hook: ${err?.message ?? String(err)}`
-				).catch(() => {});
-			}
-		}
+			this.logger.error("Error while unmounting hook", err);
+			void call<[string, string], void>(
+				"log_frontend",
+				"error",
+				`Error while unmounting hook: ${err?.message ?? String(err)}`
+			).catch(() => {});
+		});
 		this.eventBus.emit({ type: "Unmount", createdAt: this.clock.getTimeMs(), mounts: this.mounts });
 	}
 
