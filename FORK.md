@@ -20,6 +20,7 @@ Modified by MrKiirya since December 2026.
 | Unit tests (`pnpm test`) | `tests/`, `tsconfig.test.json` | not proposed yet |
 | Separate name, plugin folder, page routes and user agent | `plugin.json`, `package.json`, `main.py`, `src/py/main.py`, `src/ts/AchievementsManager.ts`, `src/ts/index.tsx`, `src/ts/components/emuchievementsComponent.tsx`, localisation titles, CI packaging | fork only |
 | Releases take their version from `package.json` | `.github/workflows/release.yml` | fork only |
+| Weekly check of the Steam client for the parts of its interface that the plugin uses | `.github/workflows/steam-canary.yml`, `scripts/steam-canary/`, `tests/steamCanary.test.mjs` | fork only |
 | The old settings file is not migrated, because it belongs to the original | `main.py`, `src/py/main.py` | fork only |
 
 ## Branches
